@@ -212,7 +212,7 @@ export default function RecuperarContraseña() {
               Volver al inicio de sesion
             </Link>
           </div>
-        </div>
+        </div>d
       </div>
     </div>
   );
