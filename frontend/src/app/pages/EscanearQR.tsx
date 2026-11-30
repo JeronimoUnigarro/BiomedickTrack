@@ -4,6 +4,7 @@ import { Camera, Keyboard, QrCode, Search, StopCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import jsQR from 'jsqr';
 import { api } from '../services/api';
+import { Card, PageHeader, PrimaryButton, inputCls } from '../components/bt/ui';
 
 declare global {
   interface Window {
@@ -147,77 +148,59 @@ export default function EscanearQR() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Escanear Codigo QR</h1>
-        <p className="text-gray-600 mt-1">
-          Escanea el codigo del equipo para abrir su hoja de vida.
-        </p>
-      </div>
+    <div>
+      <PageHeader title="Escanear QR" subtitle="Escanea el codigo del equipo para abrir su hoja de vida." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-6">
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <div className="flex items-center justify-between gap-4 mb-4">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <Card>
+          <div className="mb-4 flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                <Camera className="w-5 h-5" />
+              <h2 className="flex items-center gap-2 text-[17px] font-bold text-bt-ink">
+                <Camera className="h-5 w-5" />
                 Camara
               </h2>
-              <p className="text-sm text-gray-600 mt-1">
-                Ubica el QR dentro del recuadro para detectarlo automaticamente.
-              </p>
+              <p className="mt-1 text-sm text-bt-text2">Ubica el QR dentro del recuadro para detectarlo automaticamente.</p>
             </div>
             {scanning ? (
               <button
                 onClick={stopScanner}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                className="flex h-11 items-center gap-2 rounded-[14px] bg-bt-urgent px-4 text-[15px] font-semibold text-white hover:brightness-110"
               >
-                <StopCircle className="w-4 h-4" />
+                <StopCircle className="h-[18px] w-[18px]" />
                 Detener
               </button>
             ) : (
-              <button
-                onClick={startScanner}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
-              >
-                <QrCode className="w-4 h-4" />
+              <PrimaryButton onClick={startScanner} icon={<QrCode className="h-[18px] w-[18px]" />}>
                 Iniciar escaneo
-              </button>
+              </PrimaryButton>
             )}
           </div>
 
           {!window.BarcodeDetector && (
-            <div className="mb-4 rounded-lg border border-yellow-200 bg-yellow-50 p-4 text-sm text-yellow-800">
+            <div className="mb-4 rounded-[14px] bg-bt-warn-soft p-4 text-sm text-bt-warn">
               Tu navegador no tiene lector QR nativo, pero se usara un lector alternativo desde la camara.
             </div>
           )}
 
-          <div className="relative overflow-hidden rounded-lg bg-gray-950 aspect-video">
-            <video
-              ref={videoRef}
-              className="h-full w-full object-cover"
-              muted
-              playsInline
-            />
+          <div className="relative aspect-video overflow-hidden rounded-[20px] bg-[#0B0F14]">
+            <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
             {!scanning && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-gray-300">
-                <QrCode className="w-16 h-16 mb-3" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-white/70">
+                <QrCode className="mb-3 h-16 w-16" />
                 <p className="text-sm">Camara detenida</p>
               </div>
             )}
-            <div className="absolute inset-6 border-2 border-white/80 rounded-xl pointer-events-none" />
+            <div className="pointer-events-none absolute inset-8 rounded-[24px] border-[3px] border-white/85" />
           </div>
           <canvas ref={canvasRef} className="hidden" />
-        </div>
+        </Card>
 
-        <div className="bg-white rounded-lg border border-gray-200 p-6 h-fit">
-          <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2 mb-2">
-            <Keyboard className="w-5 h-5" />
+        <Card className="h-fit">
+          <h2 className="mb-2 flex items-center gap-2 text-[17px] font-bold text-bt-ink">
+            <Keyboard className="h-5 w-5" />
             Ingreso manual
           </h2>
-          <p className="text-sm text-gray-600 mb-4">
-            Pega la URL del QR o el identificador del equipo.
-          </p>
+          <p className="mb-4 text-sm text-bt-text2">Pega la URL del QR o el identificador del equipo.</p>
 
           <form onSubmit={handleManualSubmit} className="space-y-4">
             <input
@@ -226,18 +209,14 @@ export default function EscanearQR() {
               value={manualValue}
               onChange={(event) => setManualValue(event.target.value)}
               placeholder="URL, UUID o QR-001"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className={inputCls}
               required
             />
-            <button
-              type="submit"
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-            >
-              <Search className="w-4 h-4" />
+            <PrimaryButton type="submit" className="w-full" icon={<Search className="h-[18px] w-[18px]" />}>
               Buscar equipo
-            </button>
+            </PrimaryButton>
           </form>
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { UserPlus, Mail, Lock, User, Phone, AlertCircle, QrCode } from 'lucide-react';
+import { Mail, Lock, User, Phone, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
+import { AuthLayout, AuthTitle, IconInput } from '../components/bt/AuthLayout';
+import { PrimaryButton, inputCls } from '../components/bt/ui';
 
 export default function Registro() {
   const navigate = useNavigate();
@@ -65,174 +67,135 @@ export default function Registro() {
     });
   };
 
+  const label = 'mb-1.5 block text-[13px] font-semibold text-bt-ink';
+  const icon = 'h-[18px] w-[18px]';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-2xl mb-4">
-            <QrCode className="w-9 h-9 text-white" />
+    <AuthLayout>
+      <AuthTitle title="Crear cuenta" subtitle="Registro para Gerencia" />
+
+      {error && (
+        <div className="mb-4 flex items-start gap-3 rounded-[14px] bg-bt-urgent-soft p-3.5">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-bt-urgent" />
+          <p className="text-sm text-bt-urgent">{error}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="nombre" className={label}>
+              Nombre
+            </label>
+            <IconInput
+              id="nombre"
+              name="nombre"
+              type="text"
+              value={formData.nombre}
+              onChange={handleChange}
+              placeholder="Juan"
+              required
+              icon={<User className={icon} />}
+            />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">BiomedicTrack</h1>
-          <p className="text-gray-600 mt-2">Sistema de Gestión de Equipos Biomédicos</p>
+          <div>
+            <label htmlFor="apellido" className={label}>
+              Apellido
+            </label>
+            <input
+              id="apellido"
+              name="apellido"
+              type="text"
+              value={formData.apellido}
+              onChange={handleChange}
+              className={`${inputCls} h-12 rounded-[14px]`}
+              placeholder="Pérez"
+              required
+            />
+          </div>
         </div>
 
-        {/* Register Card */}
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Crear Cuenta</h2>
-            <p className="text-gray-600 mt-1">Registro para Gerencia</p>
-          </div>
+        <div>
+          <label htmlFor="email" className={label}>
+            Correo Electrónico
+          </label>
+          <IconInput
+            id="email"
+            name="email"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+            placeholder="tu@hospital.com"
+            required
+            icon={<Mail className={icon} />}
+          />
+        </div>
 
-          {error && (
-            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
-              <p className="text-sm text-red-800">{error}</p>
-            </div>
+        <div>
+          <label htmlFor="telefono" className={label}>
+            Teléfono
+          </label>
+          <IconInput
+            id="telefono"
+            name="telefono"
+            type="tel"
+            value={formData.telefono}
+            onChange={handleChange}
+            placeholder="+57 310 123 4567"
+            icon={<Phone className={icon} />}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="password" className={label}>
+            Contraseña
+          </label>
+          <IconInput
+            id="password"
+            name="password"
+            type="password"
+            value={formData.password}
+            onChange={handleChange}
+            placeholder="••••••••"
+            required
+            icon={<Lock className={icon} />}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="confirmPassword" className={label}>
+            Confirmar Contraseña
+          </label>
+          <IconInput
+            id="confirmPassword"
+            name="confirmPassword"
+            type="password"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            placeholder="••••••••"
+            required
+            icon={<Lock className={icon} />}
+          />
+        </div>
+
+        <PrimaryButton type="submit" disabled={loading} className="h-12 w-full">
+          {loading ? (
+            <>
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Registrando...
+            </>
+          ) : (
+            'Crear Cuenta'
           )}
+        </PrimaryButton>
+      </form>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="nombre" className="block text-sm font-medium text-gray-700 mb-2">
-                  Nombre
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    id="nombre"
-                    name="nombre"
-                    type="text"
-                    value={formData.nombre}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Juan"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="apellido" className="block text-sm font-medium text-gray-700 mb-2">
-                  Apellido
-                </label>
-                <input
-                  id="apellido"
-                  name="apellido"
-                  type="text"
-                  value={formData.apellido}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="Pérez"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                Correo Electrónico
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="tu@hospital.com"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="telefono" className="block text-sm font-medium text-gray-700 mb-2">
-                Teléfono
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  id="telefono"
-                  name="telefono"
-                  type="tel"
-                  value={formData.telefono}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="+57 310 123 4567"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                Contraseña
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                Confirmar Contraseña
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  placeholder="••••••••"
-                  required
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Registrando...
-                </>
-              ) : (
-                <>
-                  <UserPlus className="w-5 h-5" />
-                  Crear Cuenta
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 pt-6 border-t border-gray-200 text-center">
-            <p className="text-sm text-gray-600">
-              ¿Ya tienes una cuenta?{' '}
-              <Link to="/" className="text-blue-600 hover:text-blue-700 font-medium">
-                Iniciar Sesión
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+      <p className="mt-6 text-center text-[13px] text-bt-text2">
+        ¿Ya tienes una cuenta?{' '}
+        <Link to="/" className="font-semibold text-bt-tint-text hover:underline">
+          Iniciar Sesión
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Filter } from 'lucide-react';
+import { Download, FileSpreadsheet } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { toast } from 'sonner';
 import { Equipo, Mantenimiento } from '../types';
 import { api } from '../services/api';
+import { Card, EstadoPill, Field, PageHeader, PrimaryButton, SecondaryButton, Th, cx, inputCls } from '../components/bt/ui';
 
 type ReportRow = Record<string, string | number>;
 
@@ -204,216 +205,220 @@ export default function Reportes() {
   const mesMasAlto = costosPorMes.reduce((max, item) => item.costo > max.costo ? item : max, costosPorMes[0]);
   const mesMasBajo = costosPorMes.reduce((min, item) => item.costo < min.costo ? item : min, costosPorMes[0]);
 
+  const tipos = [
+    { value: 'equipos' as const, label: 'Inventario de Equipos', desc: 'Equipos adquiridos en el rango, por área' },
+    { value: 'mantenimientos' as const, label: 'Mantenimientos', desc: 'Preventivos y correctivos por mes' },
+    { value: 'costos' as const, label: 'Analisis de Costos', desc: 'Costo de mantenimiento por mes' },
+  ];
+  const axis = { fontSize: 12, fill: '#5B6B7C' };
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Reportes y Analisis</h1>
-        <p className="text-gray-600 mt-1">
-          Genera reportes detallados y visualiza analisis estadisticos
-        </p>
-      </div>
+    <div>
+      <PageHeader
+        title="Reportes"
+        subtitle="Genera reportes detallados y visualiza analisis estadisticos"
+        actions={
+          <>
+            <SecondaryButton onClick={() => handleExportar('excel')} icon={<FileSpreadsheet className="h-[18px] w-[18px]" />}>
+              Exportar Excel
+            </SecondaryButton>
+            <PrimaryButton onClick={() => handleExportar('pdf')} icon={<Download className="h-[18px] w-[18px]" />}>
+              Exportar PDF
+            </PrimaryButton>
+          </>
+        }
+      />
 
-      <div className="bg-white rounded-lg border border-gray-200 p-6">
-        <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
-          <Filter className="w-5 h-5" />
-          Configurar Reporte
-        </h3>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label htmlFor="tipo-reporte" className="block text-sm font-medium text-gray-700 mb-2">
-              Tipo de Reporte
-            </label>
-            <select
-              id="tipo-reporte"
-              value={tipoReporte}
-              onChange={(e) => setTipoReporte(e.target.value as any)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="equipos">Inventario de Equipos</option>
-              <option value="mantenimientos">Mantenimientos</option>
-              <option value="costos">Analisis de Costos</option>
-            </select>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
+        {/* Configurar Reporte */}
+        <Card className="self-start">
+          <p className="mb-2 text-[13px] font-semibold text-bt-ink" id="tipo-reporte">
+            Tipo de Reporte
+          </p>
+          <div className="space-y-2" role="radiogroup" aria-labelledby="tipo-reporte">
+            {tipos.map((t) => {
+              const active = tipoReporte === t.value;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setTipoReporte(t.value)}
+                  className={cx(
+                    'flex w-full items-center gap-3 rounded-[16px] border px-4 py-3 text-left transition',
+                    active ? 'border-bt-tint bg-bt-tint-soft/50' : 'border-bt-line hover:bg-bt-bg',
+                  )}
+                >
+                  <span
+                    className={cx(
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
+                      active ? 'border-bt-tint' : 'border-[#C5CED6]',
+                    )}
+                  >
+                    {active && <span className="h-2.5 w-2.5 rounded-full bg-bt-tint" />}
+                  </span>
+                  <span>
+                    <span className="block text-[15px] font-semibold text-bt-ink">{t.label}</span>
+                    <span className="block text-[13px] text-bt-text2">{t.desc}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div>
-            <label htmlFor="fecha-inicio-reporte" className="block text-sm font-medium text-gray-700 mb-2">
-              Fecha Inicio
-            </label>
-            <input
-              id="fecha-inicio-reporte"
-              type="date"
-              value={fechaInicio}
-              onChange={(e) => setFechaInicio(e.target.value)}
-              aria-label="Fecha inicio del reporte"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <Field label="Fecha Inicio">
+              <input
+                id="fecha-inicio-reporte"
+                type="date"
+                value={fechaInicio}
+                onChange={(e) => setFechaInicio(e.target.value)}
+                aria-label="Fecha inicio del reporte"
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Fecha Fin">
+              <input
+                id="fecha-fin-reporte"
+                type="date"
+                value={fechaFin}
+                onChange={(e) => setFechaFin(e.target.value)}
+                aria-label="Fecha fin del reporte"
+                className={inputCls}
+              />
+            </Field>
           </div>
 
-          <div>
-            <label htmlFor="fecha-fin-reporte" className="block text-sm font-medium text-gray-700 mb-2">
-              Fecha Fin
-            </label>
-            <input
-              id="fecha-fin-reporte"
-              type="date"
-              value={fechaFin}
-              onChange={(e) => setFechaFin(e.target.value)}
-              aria-label="Fecha fin del reporte"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
+          <p className="mt-5 mb-2 text-[13px] font-semibold text-bt-ink">Formato</p>
+          <div className="grid grid-cols-2 gap-2">
+            <PrimaryButton onClick={() => handleExportar('pdf')} icon={<Download className="h-4 w-4" />}>
+              PDF
+            </PrimaryButton>
+            <SecondaryButton onClick={() => handleExportar('excel')} icon={<FileSpreadsheet className="h-4 w-4" />}>
+              Excel
+            </SecondaryButton>
           </div>
-        </div>
+        </Card>
 
-        <div className="flex gap-3 mt-4">
-          <button
-            onClick={() => handleExportar('pdf')}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            Exportar PDF
-          </button>
-          <button
-            onClick={() => handleExportar('excel')}
-            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            Exportar Excel
-          </button>
-        </div>
-      </div>
+        {/* Vista previa */}
+        <div className="rounded-[24px] bg-[#E6EBEF] p-5">
+          <p className="mb-4 text-[15px] font-semibold text-bt-ink">Vista previa</p>
+          <div className="rounded-[14px] bg-white p-7 shadow-[0_8px_30px_rgba(11,27,43,0.10)]">
+            <div className="flex items-start justify-between gap-4 border-b-2 border-bt-ink pb-3">
+              <div>
+                <p className="font-bold text-bt-ink">BiomedicTrack</p>
+                <p className="text-[13px] text-bt-text2">Hospital E.S.E Juan Pablo II</p>
+              </div>
+              <p className="text-right text-[13px] text-bt-text2 tabular">
+                {fechaInicio} a {fechaFin}
+              </p>
+            </div>
+            <h2 className="mt-5 text-xl font-bold text-bt-ink">{reportTitle}</h2>
 
-      {tipoReporte === 'equipos' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Distribucion de Equipos por Area
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={equiposPorArea}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="area" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="cantidad" fill="#3b82f6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+            {tipoReporte === 'equipos' && (
+              <>
+                <p className="mt-5 mb-2 text-sm font-semibold text-bt-ink">Distribucion de Equipos por Area</p>
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={equiposPorArea}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8ECF0" />
+                    <XAxis dataKey="area" tick={axis} axisLine={false} tickLine={false} />
+                    <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip />
+                    <Bar dataKey="cantidad" fill="#0B9C96" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
 
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Resumen de Inventario
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Equipo</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Area</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Criticidad</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ultimo Mant.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {equiposFiltrados.slice(0, 5).map((equipo) => (
-                    <tr key={equipo.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 text-sm text-gray-900">{equipo.nombre}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{equipo.area}</td>
-                      <td className="px-6 py-4 text-sm">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          equipo.estado === 'activo' ? 'bg-green-100 text-green-700' :
-                          equipo.estado === 'mantenimiento' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-red-100 text-red-700'
-                        }`}>
-                          {equipo.estado}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm capitalize">{equipo.criticidad}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {equipo.ultimoMantenimiento?.toLocaleDateString('es-CO') || 'N/A'}
-                      </td>
-                    </tr>
+                <p className="mt-5 mb-2 text-sm font-semibold text-bt-ink">Resumen de Inventario</p>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-bt-line">
+                        <Th className="pl-0">Equipo</Th>
+                        <Th>Area</Th>
+                        <Th>Estado</Th>
+                        <Th>Criticidad</Th>
+                        <Th>Ultimo Mant.</Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {equiposFiltrados.slice(0, 5).map((equipo) => (
+                        <tr key={equipo.id} className="border-b border-bt-line last:border-0">
+                          <td className="py-2.5 pr-4 font-semibold text-bt-ink">{equipo.nombre}</td>
+                          <td className="px-4 py-2.5 text-bt-text2">{equipo.area}</td>
+                          <td className="px-4 py-2.5">
+                            <EstadoPill estado={equipo.estado} />
+                          </td>
+                          <td className="px-4 py-2.5 capitalize text-bt-ink">{equipo.criticidad}</td>
+                          <td className="px-4 py-2.5 text-bt-text2 tabular">
+                            {equipo.ultimoMantenimiento?.toLocaleDateString('es-CO') || 'N/A'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {tipoReporte === 'mantenimientos' && (
+              <>
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  {[
+                    { label: 'Total Mantenimientos', value: mantenimientosFiltrados.length },
+                    { label: 'Preventivos', value: mantenimientosFiltrados.filter(m => m.tipo === 'preventivo').length },
+                    { label: 'Correctivos', value: mantenimientosFiltrados.filter(m => m.tipo === 'correctivo').length },
+                  ].map((s) => (
+                    <div key={s.label} className="rounded-xl border border-bt-line p-3">
+                      <p className="text-xs text-bt-text2">{s.label}</p>
+                      <p className="text-2xl font-bold text-bt-ink tabular">{s.value}</p>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </div>
+                <p className="mt-5 mb-2 text-sm font-semibold text-bt-ink">Mantenimientos por Tipo</p>
+                <ResponsiveContainer width="100%" height={260}>
+                  <LineChart data={mantenimientosPorTipo}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8ECF0" />
+                    <XAxis dataKey="mes" tick={axis} axisLine={false} tickLine={false} tickFormatter={(m: string) => m.slice(0, 3)} />
+                    <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip />
+                    <Line type="monotone" dataKey="preventivo" stroke="#2F6FED" strokeWidth={2.5} dot={false} />
+                    <Line type="monotone" dataKey="correctivo" stroke="#D18A00" strokeWidth={2.5} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </>
+            )}
+
+            {tipoReporte === 'costos' && (
+              <>
+                <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+                  {[
+                    { label: 'Costo Total', value: `$${(costoTotal / 1000000).toFixed(1)}M` },
+                    { label: 'Promedio Mensual', value: `$${(promedioMensual / 1000000).toFixed(1)}M` },
+                    { label: 'Mes Mas Alto', value: mesMasAlto?.mes ?? 'N/A' },
+                    { label: 'Mes Mas Bajo', value: mesMasBajo?.mes ?? 'N/A' },
+                  ].map((s) => (
+                    <div key={s.label} className="rounded-xl border border-bt-line p-3">
+                      <p className="text-xs text-bt-text2">{s.label}</p>
+                      <p className="text-xl font-bold text-bt-ink tabular">{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-5 mb-2 text-sm font-semibold text-bt-ink">Evolucion de Costos de Mantenimiento</p>
+                <ResponsiveContainer width="100%" height={260}>
+                  <LineChart data={costosPorMes}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8ECF0" />
+                    <XAxis dataKey="mes" tick={axis} axisLine={false} tickLine={false} tickFormatter={(m: string) => m.slice(0, 3)} />
+                    <YAxis tick={axis} axisLine={false} tickLine={false} />
+                    <Tooltip formatter={(value: number) => `$${value.toLocaleString('es-CO')}`} />
+                    <Line type="monotone" dataKey="costo" stroke="#0B9C96" strokeWidth={3} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </>
+            )}
           </div>
         </div>
-      )}
-
-      {tipoReporte === 'mantenimientos' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Mantenimientos por Tipo
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={mantenimientosPorTipo}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip />
-                <Line type="monotone" dataKey="preventivo" stroke="#3b82f6" strokeWidth={2} />
-                <Line type="monotone" dataKey="correctivo" stroke="#ef4444" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Total Mantenimientos</p>
-              <p className="text-3xl font-bold text-gray-900">{mantenimientosFiltrados.length}</p>
-            </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Preventivos</p>
-              <p className="text-3xl font-bold text-blue-600">{mantenimientosFiltrados.filter(m => m.tipo === 'preventivo').length}</p>
-            </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Correctivos</p>
-              <p className="text-3xl font-bold text-red-600">{mantenimientosFiltrados.filter(m => m.tipo === 'correctivo').length}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {tipoReporte === 'costos' && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-lg border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Evolucion de Costos de Mantenimiento
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <LineChart data={costosPorMes}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="mes" />
-                <YAxis />
-                <Tooltip formatter={(value: number) => `$${value.toLocaleString('es-CO')}`} />
-                <Line type="monotone" dataKey="costo" stroke="#10b981" strokeWidth={3} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Costo Total</p>
-              <p className="text-2xl font-bold text-gray-900">${(costoTotal / 1000000).toFixed(1)}M</p>
-            </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Promedio Mensual</p>
-              <p className="text-2xl font-bold text-blue-600">${(promedioMensual / 1000000).toFixed(1)}M</p>
-            </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Mes Mas Alto</p>
-              <p className="text-2xl font-bold text-red-600">{mesMasAlto?.mes ?? 'N/A'}</p>
-            </div>
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <p className="text-sm text-gray-600 mb-2">Mes Mas Bajo</p>
-              <p className="text-2xl font-bold text-green-600">{mesMasBajo?.mes ?? 'N/A'}</p>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

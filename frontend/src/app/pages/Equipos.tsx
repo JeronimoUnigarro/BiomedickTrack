@@ -1,10 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Plus, Search, Filter, Eye, Edit, Trash2, Download } from 'lucide-react';
+import { Plus, Eye, Edit, Trash2, Download, Package } from 'lucide-react';
 import { Equipo, EstadoEquipo } from '../types';
 import { toast } from 'sonner';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import {
+  Card,
+  ConfirmDialog,
+  CriticidadPill,
+  EmptyState,
+  EquipoArt,
+  EstadoPill,
+  IconButton,
+  PageHeader,
+  ProximoMantenimiento,
+  SearchInput,
+  SecondaryButton,
+  Segmented,
+  Th,
+} from '../components/bt/ui';
 
 function escapeHtml(value: string | number) {
   return String(value)
@@ -138,213 +153,161 @@ export default function Equipos() {
     }
   };
 
-  const getEstadoBadge = (estado: EstadoEquipo) => {
-    const styles = {
-      activo: 'bg-green-100 text-green-700 border-green-200',
-      mantenimiento: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-      inactivo: 'bg-red-100 text-red-700 border-red-200',
-    };
-    
-    return (
-      <span className={`px-3 py-1 rounded-full text-xs font-medium border ${styles[estado]}`}>
-        {estado.charAt(0).toUpperCase() + estado.slice(1)}
-      </span>
-    );
-  };
-
-  const getCriticidadBadge = (criticidad: string) => {
-    const styles = {
-      alta: 'bg-red-100 text-red-700',
-      media: 'bg-yellow-100 text-yellow-700',
-      baja: 'bg-blue-100 text-blue-700',
-    };
-    
-    return (
-      <span className={`px-2 py-1 rounded text-xs font-medium ${styles[criticidad as keyof typeof styles]}`}>
-        {criticidad.charAt(0).toUpperCase() + criticidad.slice(1)}
-      </span>
-    );
-  };
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Gestión de Equipos</h1>
-          <p className="text-gray-600 mt-1">
-            Administra el inventario de equipos biomédicos
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={handleExportPdf}
-            className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            Exportar
-          </button>
-          {canManageEquipos && (
-            <Link
-              to="/equipos/nuevo"
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Registrar Equipo
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">Total Equipos</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{equipos.length}</p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">Activos</p>
-          <p className="text-2xl font-bold text-green-600 mt-1">
-            {equipos.filter(e => e.estado === 'activo').length}
-          </p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">En Mantenimiento</p>
-          <p className="text-2xl font-bold text-yellow-600 mt-1">
-            {equipos.filter(e => e.estado === 'mantenimiento').length}
-          </p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">Inactivos</p>
-          <p className="text-2xl font-bold text-red-600 mt-1">
-            {equipos.filter(e => e.estado === 'inactivo').length}
-          </p>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        title="Equipos"
+        count={equipos.length}
+        actions={
+          <>
+            <SecondaryButton onClick={handleExportPdf} icon={<Download className="h-[18px] w-[18px]" />}>
+              Exportar
+            </SecondaryButton>
+            {canManageEquipos && (
+              <Link
+                to="/equipos/nuevo"
+                className="bt-gradient bt-btn-shadow inline-flex h-11 items-center gap-2 rounded-[14px] px-5 text-[15px] font-bold text-white hover:brightness-105"
+              >
+                <Plus className="h-[18px] w-[18px]" />
+                Registrar Equipo
+              </Link>
+            )}
+          </>
+        }
+      />
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input
-              type="text"
-              aria-label="Buscar equipos por nombre, marca o serie"
-              placeholder="Buscar por nombre, marca o serie..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          <div className="flex gap-3">
-            <select
-              value={filterEstado}
-              onChange={(e) => setFilterEstado(e.target.value as EstadoEquipo | 'todos')}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="todos">Todos los estados</option>
-              <option value="activo">Activo</option>
-              <option value="mantenimiento">Mantenimiento</option>
-              <option value="inactivo">Inactivo</option>
-            </select>
-            <button className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2">
-              <Filter className="w-4 h-4" />
-              Más Filtros
-            </button>
-          </div>
-        </div>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <SearchInput
+          className="w-full sm:min-w-[260px] sm:flex-1"
+          ariaLabel="Buscar equipos por nombre, marca o serie"
+          placeholder="Buscar por nombre, marca o serie..."
+          value={searchTerm}
+          onChange={setSearchTerm}
+        />
+        <Segmented<EstadoEquipo | 'todos'>
+          value={filterEstado}
+          onChange={setFilterEstado}
+          options={[
+            { value: 'todos', label: `Todos · ${equipos.length}` },
+            { value: 'activo', label: `Activos · ${equipos.filter(e => e.estado === 'activo').length}` },
+            { value: 'mantenimiento', label: `En mantenimiento · ${equipos.filter(e => e.estado === 'mantenimiento').length}` },
+            { value: 'inactivo', label: `Inactivos · ${equipos.filter(e => e.estado === 'inactivo').length}` },
+          ]}
+        />
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-        <div className="overflow-x-auto">
+      <Card padded={false} className="overflow-hidden">
+        {/* Celular: tarjetas */}
+        <div className="divide-y divide-bt-line md:hidden">
+          {filteredEquipos.map((equipo) => (
+            <div key={equipo.id} className="flex gap-3 p-4">
+              <Link to={`/equipos/${equipo.id}`} className="shrink-0">
+                <EquipoArt nombre={equipo.nombre} size={48} />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <Link to={`/equipos/${equipo.id}`} className="block font-semibold text-bt-ink">
+                  {equipo.nombre}
+                </Link>
+                <p className="text-[13px] text-bt-text2 tabular">
+                  {equipo.serie} · {equipo.ubicacion}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <EstadoPill estado={equipo.estado} />
+                  <CriticidadPill criticidad={equipo.criticidad} />
+                </div>
+                <p className="mt-2 text-[13px] text-bt-text2">
+                  Próx. mant: <ProximoMantenimiento equipo={equipo} />
+                </p>
+              </div>
+              {canManageEquipos && (
+                <div className="flex shrink-0 flex-col items-center gap-1">
+                  <Link
+                    to={`/equipos/${equipo.id}/editar`}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-bt-text2 hover:bg-bt-tint-soft hover:text-bt-tint-text"
+                    title="Editar"
+                  >
+                    <Edit className="h-[18px] w-[18px]" />
+                  </Link>
+                  <IconButton title="Eliminar" tone="danger" onClick={() => handleDelete(equipo.id)}>
+                    <Trash2 className="h-[18px] w-[18px]" />
+                  </IconButton>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Tablet / escritorio: tabla */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Equipo
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Marca / Modelo
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Serie
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Ubicación
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Estado
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Criticidad
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Último Mant.
-                </th>
-                {canManageEquipos && (
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Acciones
-                  </th>
-                )}
+            <thead>
+              <tr className="border-b border-bt-line">
+                <Th className="pl-5">Equipo</Th>
+                <Th className="hidden xl:table-cell">Marca / Modelo</Th>
+                <Th className="hidden xl:table-cell">Ubicación</Th>
+                <Th>Criticidad</Th>
+                <Th>Estado</Th>
+                <Th className="hidden 2xl:table-cell">Último mant.</Th>
+                <Th>
+                  <span className="2xl:hidden">Próx. mant.</span>
+                  <span className="hidden 2xl:inline">Próximo mantenimiento</span>
+                </Th>
+                {canManageEquipos && <Th className="pr-5 text-right">Acciones</Th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody>
               {filteredEquipos.map((equipo) => (
-                <tr key={equipo.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div>
-                      <Link to={`/equipos/${equipo.id}`} className="font-medium text-gray-900 hover:text-blue-600">
-                        {equipo.nombre}
-                      </Link>
-                      <p className="text-sm text-gray-500">{equipo.area}</p>
-                    </div>
+                <tr key={equipo.id} className="border-b border-bt-line last:border-0 hover:bg-bt-bg/60">
+                  <td className="py-3 pl-5 pr-4">
+                    <Link to={`/equipos/${equipo.id}`} className="flex items-center gap-3">
+                      <EquipoArt nombre={equipo.nombre} size={40} />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-bt-ink hover:text-bt-tint-text">{equipo.nombre}</p>
+                        <p className="text-[13px] text-bt-text2 tabular">
+                          {equipo.serie} · {equipo.area}
+                        </p>
+                      </div>
+                    </Link>
                   </td>
-                  <td className="px-6 py-4">
-                    <div>
-                      <p className="text-gray-900">{equipo.marca}</p>
-                      <p className="text-sm text-gray-500">{equipo.modelo}</p>
-                    </div>
+                  <td className="hidden px-4 py-3 xl:table-cell">
+                    <p className="text-sm text-bt-ink">{equipo.marca}</p>
+                    <p className="text-[13px] text-bt-text2">{equipo.modelo}</p>
                   </td>
-                  <td className="px-6 py-4 text-gray-900 font-mono text-sm">
-                    {equipo.serie}
+                  <td className="hidden px-4 py-3 text-sm text-bt-ink xl:table-cell">{equipo.ubicacion}</td>
+                  <td className="px-4 py-3">
+                    <CriticidadPill criticidad={equipo.criticidad} />
                   </td>
-                  <td className="px-6 py-4 text-gray-900">
-                    {equipo.ubicacion}
+                  <td className="px-4 py-3">
+                    <EstadoPill estado={equipo.estado} />
                   </td>
-                  <td className="px-6 py-4">
-                    {getEstadoBadge(equipo.estado)}
-                  </td>
-                  <td className="px-6 py-4">
-                    {getCriticidadBadge(equipo.criticidad)}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600">
+                  <td className="hidden px-4 py-3 text-sm text-bt-ink tabular 2xl:table-cell">
                     {equipo.ultimoMantenimiento?.toLocaleDateString('es-CO') || 'N/A'}
                   </td>
+                  <td className="px-4 py-3 text-sm">
+                    <ProximoMantenimiento equipo={equipo} />
+                  </td>
                   {canManageEquipos && (
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-2">
+                    <td className="py-3 pl-4 pr-5">
+                      <div className="flex items-center justify-end gap-1">
                         <Link
                           to={`/equipos/${equipo.id}`}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          className="hidden h-9 w-9 items-center justify-center rounded-xl text-bt-text2 hover:bg-bt-neutral-soft hover:text-bt-ink 2xl:inline-flex"
                           title="Ver detalles"
                         >
-                          <Eye className="w-4 h-4" />
+                          <Eye className="h-[18px] w-[18px]" />
                         </Link>
                         <Link
                           to={`/equipos/${equipo.id}/editar`}
-                          className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-bt-text2 hover:bg-bt-tint-soft hover:text-bt-tint-text"
                           title="Editar"
                         >
-                          <Edit className="w-4 h-4" />
+                          <Edit className="h-[18px] w-[18px]" />
                         </Link>
-                        <button
-                          onClick={() => handleDelete(equipo.id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Eliminar"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <IconButton title="Eliminar" tone="danger" onClick={() => handleDelete(equipo.id)}>
+                          <Trash2 className="h-[18px] w-[18px]" />
+                        </IconButton>
                       </div>
                     </td>
                   )}
@@ -354,45 +317,18 @@ export default function Equipos() {
           </table>
         </div>
 
-        {loading && (
-          <div className="text-center py-12">
-            <p className="text-gray-500">Cargando equipos...</p>
-          </div>
-        )}
+        {loading && <p className="py-12 text-center text-sm text-bt-text2">Cargando equipos...</p>}
 
         {!loading && filteredEquipos.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-gray-500">No se encontraron equipos</p>
-          </div>
+          <EmptyState icon={<Package className="h-7 w-7" />} title="No se encontraron equipos" />
         )}
-      </div>
+      </Card>
 
       {/* Delete Modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
-              ¿Eliminar Equipo?
-            </h3>
-            <p className="text-gray-600 mb-6">
-              Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este equipo?
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={confirmDelete}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-              >
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title="¿Eliminar Equipo?" onCancel={() => setShowDeleteModal(false)} onConfirm={confirmDelete}>
+          Esta acción no se puede deshacer. ¿Estás seguro de que deseas eliminar este equipo?
+        </ConfirmDialog>
       )}
     </div>
   );

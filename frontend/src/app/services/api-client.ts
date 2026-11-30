@@ -37,10 +37,34 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   return payload.data as T;
 }
 
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Convierte el valor de la API a Date. Las fechas sin hora ("2026-11-04")
+ * se crean como fecha local: `new Date('2026-11-04')` las toma como medianoche
+ * UTC y en Colombia (UTC-5) se mostraban como el día anterior.
+ */
+function parseApiDate(value: unknown): Date {
+  const text = String(value);
+  const match = DATE_ONLY.exec(text);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  return new Date(text);
+}
+
 export function asDate(value: unknown): Date {
-  return value ? new Date(String(value)) : new Date('');
+  return value ? parseApiDate(value) : new Date('');
 }
 
 export function optionalDate(value: unknown): Date | undefined {
-  return value ? new Date(String(value)) : undefined;
+  return value ? parseApiDate(value) : undefined;
+}
+
+/** Fecha local en formato "YYYY-MM-DD" (para inputs type="date" y la API). */
+export function toInputDate(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }

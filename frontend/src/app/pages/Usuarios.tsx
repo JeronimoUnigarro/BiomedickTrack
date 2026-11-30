@@ -1,9 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Users, Plus, Mail, Phone, Shield, Calendar, Edit, Trash2 } from 'lucide-react';
+import { Plus, Phone, Shield, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
 import { User } from '../types';
 import { api } from '../services/api';
+import {
+  Avatar,
+  Card,
+  ConfirmDialog,
+  Field,
+  IconButton,
+  Modal,
+  PageHeader,
+  Pill,
+  PrimaryButton,
+  SoftButton,
+  Th,
+  inputCls,
+} from '../components/bt/ui';
 
 export default function UsuariosPage() {
   const { user } = useAuth();
@@ -116,262 +130,254 @@ export default function UsuariosPage() {
   // Solo Gerencia puede acceder
   if (user?.role !== 'gerencia') {
     return (
-      <div className="text-center py-12">
-        <Shield className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-        <h2 className="text-2xl font-semibold text-gray-900 mb-2">Acceso Restringido</h2>
-        <p className="text-gray-600">Solo el personal de Gerencia puede acceder a esta sección.</p>
+      <div className="py-16 text-center">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-bt-info-soft text-bt-info">
+          <Shield className="h-8 w-8" />
+        </div>
+        <h2 className="mb-2 text-2xl font-bold text-bt-ink">Acceso Restringido</h2>
+        <p className="text-bt-text2">Solo el personal de Gerencia puede acceder a esta sección.</p>
       </div>
     );
   }
 
+  const rolPill = (role: User['role']) =>
+    role === 'gerencia' ? (
+      <Pill className="bg-[#EFE9FD] text-[#6A46F0]">Gerencia</Pill>
+    ) : (
+      <Pill className="bg-bt-tint-soft text-bt-tint-text">Ingeniero</Pill>
+    );
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Gestión de Usuarios</h1>
-          <p className="text-gray-600 mt-1">
-            Administra los usuarios del sistema biomédico
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setEditingUser(null);
-            setShowNewUserModal(true);
-          }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          Nuevo Usuario
-        </button>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">Total Usuarios</p>
-          <p className="text-2xl font-bold text-gray-900 mt-1">{usuarios.length}</p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">Gerencia</p>
-          <p className="text-2xl font-bold text-purple-600 mt-1">
-            {usuarios.filter(u => u.role === 'gerencia').length}
-          </p>
-        </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <p className="text-sm text-gray-600">Ingenieros</p>
-          <p className="text-2xl font-bold text-blue-600 mt-1">
-            {usuarios.filter(u => u.role === 'ingeniero').length}
-          </p>
-        </div>
-      </div>
-
-      {/* Users Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {usuarios.map((usuario) => (
-          <div
-            key={usuario.id}
-            className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-lg transition-shadow"
+    <div>
+      <PageHeader
+        title="Usuarios"
+        count={`${usuarios.length} usuarios`}
+        subtitle="Administra los usuarios del sistema biomédico"
+        actions={
+          <PrimaryButton
+            onClick={() => {
+              setEditingUser(null);
+              setShowNewUserModal(true);
+            }}
+            icon={<Plus className="h-[18px] w-[18px]" />}
           >
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-xl font-semibold">
-                {usuario.nombre.charAt(0)}{usuario.apellido.charAt(0)}
-              </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                usuario.role === 'gerencia'
-                  ? 'bg-purple-100 text-purple-700'
-                  : 'bg-blue-100 text-blue-700'
-              }`}>
-                {usuario.role === 'gerencia' ? 'Gerencia' : 'Ingeniero'}
-              </span>
-            </div>
+            Nuevo Usuario
+          </PrimaryButton>
+        }
+      />
 
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              {usuario.nombre} {usuario.apellido}
-            </h3>
-
-            <div className="space-y-2 mb-4">
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Mail className="w-4 h-4" />
-                <span className="truncate">{usuario.email}</span>
-              </div>
-              {usuario.telefono && (
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Phone className="w-4 h-4" />
-                  <span>{usuario.telefono}</span>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Users table */}
+        <Card padded={false} className="overflow-hidden">
+          {/* Celular: tarjetas */}
+          <div className="divide-y divide-bt-line md:hidden">
+            {usuarios.map((usuario) => (
+              <div key={usuario.id} className="flex items-start gap-3 p-4">
+                <Avatar text={`${usuario.nombre.charAt(0)}${usuario.apellido.charAt(0)}`} size={40} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-bt-ink">
+                    {usuario.nombre} {usuario.apellido}
+                    {usuario.id === user?.id && <span className="ml-1 text-[13px] font-normal text-bt-text3">(tú)</span>}
+                  </p>
+                  <p className="truncate text-[13px] text-bt-text2">{usuario.email}</p>
+                  {usuario.telefono && <p className="text-[13px] text-bt-text2">{usuario.telefono}</p>}
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    {rolPill(usuario.role)}
+                    <span className="text-xs text-bt-text3 tabular">Desde {usuario.createdAt.toLocaleDateString('es-CO')}</span>
+                  </div>
                 </div>
-              )}
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Calendar className="w-4 h-4" />
-                <span>Desde {usuario.createdAt.toLocaleDateString('es-CO')}</span>
+                <div className="flex shrink-0 flex-col gap-1">
+                  <IconButton title="Editar Perfil" tone="tint" onClick={() => openEditModal(usuario)}>
+                    <Edit className="h-[18px] w-[18px]" />
+                  </IconButton>
+                  <IconButton
+                    title={usuario.id === user?.id ? 'No puedes eliminar tu propio perfil' : 'Eliminar Perfil'}
+                    tone="danger"
+                    disabled={usuario.id === user?.id}
+                    onClick={() => setUserToDelete(usuario)}
+                  >
+                    <Trash2 className="h-[18px] w-[18px]" />
+                  </IconButton>
+                </div>
               </div>
-            </div>
+            ))}
+          </div>
 
-            <div className="pt-4 border-t border-gray-200 space-y-2">
-              <button
-                onClick={() => openEditModal(usuario)}
-                className="w-full px-4 py-2 text-sm text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center justify-center gap-2"
-              >
-                <Edit className="w-4 h-4" />
-                Editar Perfil
-              </button>
-              <button
-                onClick={() => setUserToDelete(usuario)}
-                disabled={usuario.id === user?.id}
-                className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-                title={usuario.id === user?.id ? 'No puedes eliminar tu propio perfil' : 'Eliminar perfil'}
-              >
-                <Trash2 className="w-4 h-4" />
-                Eliminar Perfil
-              </button>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-bt-line">
+                  <Th className="pl-5">Usuario</Th>
+                  <Th>Rol</Th>
+                  <Th className="hidden lg:table-cell">Teléfono</Th>
+                  <Th>Desde</Th>
+                  <Th className="pr-5 text-right">Acciones</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {usuarios.map((usuario) => (
+                  <tr key={usuario.id} className="border-b border-bt-line last:border-0 hover:bg-bt-bg/60">
+                    <td className="py-3 pl-5 pr-4">
+                      <div className="flex items-center gap-3">
+                        <Avatar text={`${usuario.nombre.charAt(0)}${usuario.apellido.charAt(0)}`} size={38} />
+                        <div className="min-w-0">
+                          <p className="font-semibold text-bt-ink">
+                            {usuario.nombre} {usuario.apellido}
+                            {usuario.id === user?.id && <span className="ml-1 text-[13px] font-normal text-bt-text3">(tú)</span>}
+                          </p>
+                          <p className="truncate text-[13px] text-bt-text2">{usuario.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">{rolPill(usuario.role)}</td>
+                    <td className="hidden px-4 py-3 text-sm text-bt-ink lg:table-cell">
+                      {usuario.telefono ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="h-3.5 w-3.5 text-bt-text2" />
+                          {usuario.telefono}
+                        </span>
+                      ) : (
+                        <span className="text-bt-text3">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-bt-ink tabular">
+                      {usuario.createdAt.toLocaleDateString('es-CO')}
+                    </td>
+                    <td className="py-3 pl-4 pr-5">
+                      <div className="flex items-center justify-end gap-1">
+                        <IconButton title="Editar Perfil" tone="tint" onClick={() => openEditModal(usuario)}>
+                          <Edit className="h-[18px] w-[18px]" />
+                        </IconButton>
+                        <IconButton
+                          title={usuario.id === user?.id ? 'No puedes eliminar tu propio perfil' : 'Eliminar Perfil'}
+                          tone="danger"
+                          disabled={usuario.id === user?.id}
+                          onClick={() => setUserToDelete(usuario)}
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" />
+                        </IconButton>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        {/* Roles */}
+        <Card className="self-start">
+          <h3 className="mb-4 text-[17px] font-bold text-bt-ink">Roles</h3>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <Pill className="bg-[#EFE9FD] text-[#6A46F0]">Gerencia</Pill>
+              <span className="flex-1 text-[13px] text-bt-text2">Consulta y administra usuarios</span>
+              <span className="font-bold text-bt-ink tabular">{usuarios.filter(u => u.role === 'gerencia').length}</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Pill className="bg-bt-tint-soft text-bt-tint-text">Ingeniero</Pill>
+              <span className="flex-1 text-[13px] text-bt-text2">Equipos y mantenimientos</span>
+              <span className="font-bold text-bt-ink tabular">{usuarios.filter(u => u.role === 'ingeniero').length}</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-bt-line pt-3">
+              <span className="text-[13px] font-semibold text-bt-text2">Total Usuarios</span>
+              <span className="font-bold text-bt-ink tabular">{usuarios.length}</span>
             </div>
           </div>
-        ))}
+        </Card>
       </div>
 
       {/* New User Modal */}
       {showNewUserModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">
-              {editingUser ? 'Editar Perfil' : 'Nuevo Usuario'}
-            </h3>
-            
-            <form
-              onSubmit={handleSubmitUser}
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Nombre
-                  </label>
-                  <input
-                    type="text"
-                    name="nombre"
-                    value={formData.nombre}
-                    onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Apellido
-                  </label>
-                  <input
-                    type="text"
-                    name="apellido"
-                    value={formData.apellido}
-                    onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email
-                </label>
+        <Modal title={editingUser ? 'Editar Perfil' : 'Nuevo Usuario'} onClose={closeModal}>
+          <form onSubmit={handleSubmitUser} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Nombre">
                 <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  type="text"
+                  name="nombre"
+                  value={formData.nombre}
+                  onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+                  className={inputCls}
                   required
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Teléfono
-                </label>
+              </Field>
+              <Field label="Apellido">
                 <input
-                  type="tel"
-                  name="telefono"
-                  value={formData.telefono}
-                  onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  type="text"
+                  name="apellido"
+                  value={formData.apellido}
+                  onChange={(e) => setFormData({ ...formData, apellido: e.target.value })}
+                  className={inputCls}
+                  required
                 />
-              </div>
+              </Field>
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Rol
-                </label>
-                <select
-                  value={formData.role}
-                  onChange={(e) => setFormData({ ...formData, role: e.target.value as User['role'] })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                >
-                  <option value="ingeniero">Ingeniero Biomédico</option>
-                  <option value="gerencia">Gerencia</option>
-                </select>
-              </div>
+            <Field label="Email">
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className={inputCls}
+                required
+              />
+            </Field>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Contraseña temporal
-                </label>
-                <input
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required={!editingUser}
-                  minLength={6}
-                  placeholder={editingUser ? 'Dejar vacia para conservar' : undefined}
-                />
-              </div>
+            <Field label="Teléfono">
+              <input
+                type="tel"
+                name="telefono"
+                value={formData.telefono}
+                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
 
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  {editingUser ? 'Guardar Cambios' : 'Crear Usuario'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <Field label="Rol">
+              <select
+                value={formData.role}
+                onChange={(e) => setFormData({ ...formData, role: e.target.value as User['role'] })}
+                className={inputCls}
+              >
+                <option value="ingeniero">Ingeniero Biomédico</option>
+                <option value="gerencia">Gerencia</option>
+              </select>
+            </Field>
+
+            <Field label="Contraseña temporal">
+              <input
+                type="password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className={inputCls}
+                required={!editingUser}
+                minLength={6}
+                placeholder={editingUser ? 'Dejar vacia para conservar' : undefined}
+              />
+            </Field>
+
+            <div className="flex gap-3 pt-2">
+              <SoftButton tone="neutral" onClick={closeModal} className="h-11 flex-1">
+                Cancelar
+              </SoftButton>
+              <PrimaryButton type="submit" className="flex-1">
+                {editingUser ? 'Guardar Cambios' : 'Crear Usuario'}
+              </PrimaryButton>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {userToDelete && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Eliminar Perfil</h3>
-            <p className="text-gray-600 mb-6">
-              Esta accion eliminara de la base de datos a{' '}
-              <strong>{userToDelete.nombre} {userToDelete.apellido}</strong>. No se puede deshacer.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                type="button"
-                onClick={() => setUserToDelete(null)}
-                className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteUser}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-              >
-                Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title="Eliminar Perfil" onCancel={() => setUserToDelete(null)} onConfirm={handleDeleteUser}>
+          Esta accion eliminara de la base de datos a{' '}
+          <strong className="text-bt-ink">
+            {userToDelete.nombre} {userToDelete.apellido}
+          </strong>
+          . No se puede deshacer.
+        </ConfirmDialog>
       )}
     </div>
   );

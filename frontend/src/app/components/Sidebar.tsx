@@ -1,23 +1,26 @@
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
-  LayoutDashboard,
+  Home,
   Package,
   Wrench,
   Users,
   Bell,
-  AlertTriangle,
+  LayoutGrid,
   FileText,
   QrCode,
   LogOut,
-  Activity,
+  History,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { Avatar, cx } from './bt/ui';
 
 interface SidebarProps {
   isOpen: boolean;
+  unread: number;
+  onNavigate?: () => void;
 }
 
-export function Sidebar({ isOpen }: SidebarProps) {
+export function Sidebar({ isOpen, unread, onNavigate }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -28,97 +31,86 @@ export function Sidebar({ isOpen }: SidebarProps) {
   };
 
   const menuItems = [
-    { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
+    { icon: Home, label: 'Inicio', path: '/dashboard' },
     { icon: Package, label: 'Equipos', path: '/equipos' },
     { icon: QrCode, label: 'Escanear QR', path: '/scanner' },
     { icon: Wrench, label: 'Mantenimientos', path: '/mantenimientos' },
-    { icon: Bell, label: 'Alertas', path: '/alertas' },
-    { icon: AlertTriangle, label: 'Criticidad', path: '/criticidad' },
-    { icon: Activity, label: 'Bitácora', path: '/bitacora' },
+    { icon: Bell, label: 'Alertas', path: '/alertas', badge: unread },
+    { icon: LayoutGrid, label: 'Criticidad', path: '/criticidad' },
+    { icon: History, label: 'Bitácora', path: '/bitacora' },
     { icon: FileText, label: 'Reportes', path: '/reportes' },
   ];
 
-  // Solo Gerencia puede ver gestión de usuarios
-  if (user?.role === 'gerencia') {
-    menuItems.splice(3, 0, { icon: Users, label: 'Usuarios', path: '/usuarios' });
-  }
+  const isActive = (path: string) =>
+    location.pathname === path || (path !== '/dashboard' && location.pathname.startsWith(`${path}/`));
+
+  const item = (it: { icon: typeof Home; label: string; path: string; badge?: number }) => {
+    const Icon = it.icon;
+    const active = isActive(it.path);
+    return (
+      <li key={it.path}>
+        <Link
+          to={it.path}
+          onClick={onNavigate}
+          className={cx(
+            'flex h-11 items-center gap-3 rounded-[14px] px-3 text-[15px] transition-colors',
+            active
+              ? 'bg-bt-card font-semibold text-bt-tint-text bt-shadow'
+              : 'font-medium text-bt-ink/85 hover:bg-white/60 hover:text-bt-ink',
+          )}
+        >
+          <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.2 : 1.8} />
+          <span className="flex-1">{it.label}</span>
+          {!!it.badge && it.badge > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-bt-urgent px-1.5 text-[11px] font-bold text-white tabular">
+              {it.badge > 99 ? '99+' : it.badge}
+            </span>
+          )}
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <aside
-      className={`fixed left-0 top-0 h-full bg-white border-r border-gray-200 transition-all duration-300 z-40 ${
-        isOpen ? 'w-64' : 'w-0 md:w-20'
-      }`}
+      className={cx(
+        'fixed left-0 top-0 z-40 flex h-full w-[250px] flex-col bg-bt-bg px-3.5 py-6 transition-transform duration-300',
+        isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+      )}
     >
-      <div className="flex flex-col h-full">
-        {/* Logo */}
-        <div className="h-16 flex items-center px-6 border-b border-gray-200">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <QrCode className="w-5 h-5 text-white" />
-            </div>
-            {isOpen && (
-              <div className="hidden md:block">
-                <h1 className="font-semibold text-gray-900">BiomedicTrack</h1>
-                <p className="text-xs text-gray-500">Sistema Hospitalario</p>
-              </div>
-            )}
-          </div>
-        </div>
+      <div className="px-3 pb-6">
+        <p className="text-[19px] font-extrabold tracking-[-0.02em] text-bt-ink">BiomedicTrack</p>
+        <p className="text-[12.5px] text-bt-text2">Hospital E.S.E Juan Pablo II</p>
+      </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4">
-          <ul className="space-y-1 px-3">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.path;
-              
-              return (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-colors ${
-                      isActive
-                        ? 'bg-blue-50 text-blue-700'
-                        : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                    title={!isOpen ? item.label : undefined}
-                  >
-                    <Icon className={`w-5 h-5 ${isActive ? 'text-blue-700' : 'text-gray-500'}`} />
-                    {isOpen && (
-                      <span className="hidden md:block font-medium">{item.label}</span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+      <nav className="flex-1 overflow-y-auto">
+        <ul className="space-y-1">{menuItems.map(item)}</ul>
+        {user?.role === 'gerencia' && (
+          <>
+            <p className="mt-6 mb-2 px-3 text-[12.5px] font-semibold text-bt-text2">Administración</p>
+            <ul className="space-y-1">{item({ icon: Users, label: 'Usuarios', path: '/usuarios' })}</ul>
+          </>
+        )}
+      </nav>
 
-        {/* User Info & Logout */}
-        <div className="border-t border-gray-200 p-4">
-          <div className={`flex items-center gap-3 ${!isOpen && 'justify-center'}`}>
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white font-semibold">
-              {user?.nombre.charAt(0)}{user?.apellido.charAt(0)}
-            </div>
-            {isOpen && (
-              <div className="flex-1 hidden md:block">
-                <p className="text-sm font-medium text-gray-900">
-                  {user?.nombre} {user?.apellido}
-                </p>
-                <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
-              </div>
-            )}
-          </div>
-          {isOpen && (
-            <button
-              onClick={handleLogout}
-              className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 text-sm text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden md:block">Cerrar Sesión</span>
-            </button>
-          )}
+      <div className="mt-4 flex items-center gap-3 rounded-[16px] bg-bt-card p-3 bt-shadow">
+        <Avatar text={`${user?.nombre.charAt(0) ?? ''}${user?.apellido.charAt(0) ?? ''}`} size={38} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-bt-ink">
+            {user?.nombre} {user?.apellido}
+          </p>
+          <p className="truncate text-[12.5px] text-bt-text2">
+            {user?.role === 'gerencia' ? 'Gerencia' : 'Ingeniero biomédico'}
+          </p>
         </div>
+        <button
+          onClick={handleLogout}
+          title="Cerrar Sesión"
+          aria-label="Cerrar Sesión"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-bt-text2 hover:bg-bt-urgent-soft hover:text-bt-urgent"
+        >
+          <LogOut className="h-[18px] w-[18px]" />
+        </button>
       </div>
     </aside>
   );

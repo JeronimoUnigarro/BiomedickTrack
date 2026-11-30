@@ -40,8 +40,16 @@ class AuthService:
         )
         self.db.commit()
 
+        email_service = EmailService()
+        if settings.dev_2fa_code and not email_service.is_configured:
+            # Entorno local sin SMTP: se usa el codigo de desarrollo configurado
+            return LoginChallenge(
+                email=usuario.email,
+                message="SMTP no configurado: usa el codigo 2FA de desarrollo",
+            )
+
         try:
-            EmailService().send_two_factor_code(
+            email_service.send_two_factor_code(
                 usuario.email,
                 code,
                 settings.two_factor_expire_minutes,
@@ -94,8 +102,14 @@ class AuthService:
                 f"?token={quote(token)}&email={quote(usuario.email)}"
             )
 
+            email_service = EmailService()
+            if settings.dev_2fa_code and not email_service.is_configured:
+                # Entorno local sin SMTP: el enlace se muestra en la consola del backend
+                print(f"[BiomedicTrack] SMTP no configurado. Enlace de recuperacion: {reset_url}")
+                return {"email": email, "message": "Si el correo existe, recibira instrucciones"}
+
             try:
-                EmailService().send_password_recovery(
+                email_service.send_password_recovery(
                     usuario.email,
                     reset_url,
                     settings.recovery_token_ttl_minutes,

@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link, useParams } from 'react-router';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ChevronRight, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { EstadoEquipo, CriticidadEquipo } from '../types';
 import { api } from '../services/api';
+import { toInputDate } from '../services/api-client';
 import { useAuth } from '../contexts/AuthContext';
+import { Card, PageHeader, PrimaryButton, inputCls, textareaCls } from '../components/bt/ui';
 
 export default function NuevoEquipo() {
   const { user } = useAuth();
@@ -50,7 +52,7 @@ export default function NuevoEquipo() {
           fabricante: equipo.fabricante,
           paisOrigen: equipo.paisOrigen,
           añoFabricacion: equipo.añoFabricacion,
-          fechaAdquisicion: equipo.fechaAdquisicion.toISOString().slice(0, 10),
+          fechaAdquisicion: toInputDate(equipo.fechaAdquisicion),
           costoAdquisicion: String(equipo.costoAdquisicion),
           proveedor: equipo.proveedor,
           ubicacion: equipo.ubicacion,
@@ -99,407 +101,182 @@ export default function NuevoEquipo() {
 
   if (user?.role !== 'ingeniero') {
     return (
-      <div className="text-center py-12">
-        <h2 className="text-2xl font-semibold text-gray-900 mb-2">Acceso Restringido</h2>
-        <p className="text-gray-600 mb-4">Gerencia solo puede consultar equipos. El CRUD corresponde al ingeniero biomédico.</p>
-        <Link to="/equipos" className="text-blue-600 hover:text-blue-700">
+      <div className="py-16 text-center">
+        <h2 className="mb-2 text-2xl font-bold text-bt-ink">Acceso Restringido</h2>
+        <p className="mb-4 text-bt-text2">Gerencia solo puede consultar equipos. El CRUD corresponde al ingeniero biomédico.</p>
+        <Link to="/equipos" className="font-semibold text-bt-tint-text hover:underline">
           Volver a equipos
         </Link>
       </div>
     );
   }
 
+  type F = {
+    name: keyof typeof formData;
+    label: string;
+    type?: string;
+    required?: boolean;
+    placeholder?: string;
+    min?: string;
+    max?: number;
+  };
+
+  const input = (f: F) => (
+    <label key={f.name} className="block">
+      <span className="mb-1.5 block text-[13px] font-semibold text-bt-ink">
+        {f.label}
+        {f.required && ' *'}
+      </span>
+      <input
+        type={f.type ?? 'text'}
+        name={f.name}
+        value={formData[f.name] as string | number}
+        onChange={handleChange}
+        placeholder={f.placeholder}
+        min={f.min}
+        max={f.max}
+        className={inputCls}
+        required={f.required}
+      />
+    </label>
+  );
+
+  const section = (title: string, children: React.ReactNode) => (
+    <Card>
+      <h3 className="mb-4 text-[17px] font-bold text-bt-ink">{title}</h3>
+      {children}
+    </Card>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <Link
-          to="/equipos"
-          className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver a equipos
+    <div>
+      <nav className="mb-4 flex items-center gap-2 text-sm">
+        <Link to="/equipos" className="font-semibold text-bt-tint-text hover:underline">
+          Equipos
         </Link>
-        
-        <h1 className="text-3xl font-bold text-gray-900">
-          {isEditing ? 'Editar Equipo' : 'Registrar Nuevo Equipo'}
-        </h1>
-        <p className="text-gray-600 mt-1">
-          Completa la información del equipo biomédico
-        </p>
-      </div>
+        <ChevronRight className="h-4 w-4 text-bt-text3" />
+        <span className="text-bt-text2">{isEditing ? 'Editar' : 'Nuevo'}</span>
+      </nav>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Información Básica */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Información Básica</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nombre del Equipo *
-              </label>
-              <input
-                type="text"
-                name="nombre"
-                value={formData.nombre}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
+      <PageHeader
+        title={isEditing ? 'Editar Equipo' : 'Registrar Nuevo Equipo'}
+        subtitle="Completa la información del equipo biomédico"
+      />
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Marca *
-              </label>
-              <input
-                type="text"
-                name="marca"
-                value={formData.marca}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          {section(
+            'Información Básica',
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {input({ name: 'nombre', label: 'Nombre del Equipo', required: true })}
+              {input({ name: 'marca', label: 'Marca', required: true })}
+              {input({ name: 'modelo', label: 'Modelo', required: true })}
+              {input({ name: 'serie', label: 'Número de Serie', required: true })}
+            </div>,
+          )}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Modelo *
-              </label>
-              <input
-                type="text"
-                name="modelo"
-                value={formData.modelo}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
+          {section(
+            'Información del Fabricante',
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {input({ name: 'fabricante', label: 'Fabricante', required: true })}
+              {input({ name: 'paisOrigen', label: 'País de Origen', required: true })}
+              {input({
+                name: 'añoFabricacion',
+                label: 'Año de Fabricación',
+                type: 'number',
+                required: true,
+                min: '1990',
+                max: new Date().getFullYear(),
+              })}
+            </div>,
+          )}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Número de Serie *
+          {section(
+            'Información de Adquisición',
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {input({ name: 'fechaAdquisicion', label: 'Fecha de Adquisición', type: 'date', required: true })}
+              {input({ name: 'costoAdquisicion', label: 'Costo de Adquisición (COP)', type: 'number', required: true })}
+              {input({ name: 'proveedor', label: 'Proveedor', required: true })}
+            </div>,
+          )}
+
+          {section(
+            'Ubicación y Responsable',
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {input({ name: 'ubicacion', label: 'Ubicación', required: true, placeholder: 'Ej: UCI - Piso 3' })}
+              {input({ name: 'area', label: 'Área', required: true, placeholder: 'Ej: Unidad de Cuidados Intensivos' })}
+              {input({ name: 'responsable', label: 'Responsable', required: true, placeholder: 'Ej: Dr. Juan Pérez' })}
+            </div>,
+          )}
+
+          {section(
+            'Estado y Clasificación',
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-semibold text-bt-ink">Estado *</span>
+                <select name="estado" value={formData.estado} onChange={handleChange} className={inputCls} required>
+                  <option value="activo">Activo</option>
+                  <option value="mantenimiento">En Mantenimiento</option>
+                  <option value="inactivo">Inactivo</option>
+                </select>
               </label>
-              <input
-                type="text"
-                name="serie"
-                value={formData.serie}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-          </div>
+              <label className="block">
+                <span className="mb-1.5 block text-[13px] font-semibold text-bt-ink">Nivel de Criticidad *</span>
+                <select name="criticidad" value={formData.criticidad} onChange={handleChange} className={inputCls} required>
+                  <option value="alta">Alta</option>
+                  <option value="media">Media</option>
+                  <option value="baja">Baja</option>
+                </select>
+              </label>
+            </div>,
+          )}
+
+          {section(
+            'Especificaciones Técnicas',
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {input({ name: 'voltaje', label: 'Voltaje', placeholder: 'Ej: 110-240V AC' })}
+              {input({ name: 'frecuencia', label: 'Frecuencia', placeholder: 'Ej: 50/60 Hz' })}
+              {input({ name: 'potencia', label: 'Potencia', placeholder: 'Ej: 150W' })}
+              {input({ name: 'dimensiones', label: 'Dimensiones', placeholder: 'Ej: 35 x 28 x 38 cm' })}
+              {input({ name: 'peso', label: 'Peso', placeholder: 'Ej: 12.5 kg' })}
+              <label className="block md:col-span-2">
+                <span className="mb-1.5 block text-[13px] font-semibold text-bt-ink">Otras Especificaciones</span>
+                <textarea
+                  name="otros"
+                  value={formData.otros}
+                  onChange={handleChange}
+                  rows={3}
+                  className={textareaCls}
+                  placeholder="Ingresa especificaciones adicionales..."
+                />
+              </label>
+            </div>,
+          )}
         </div>
 
-        {/* Fabricante */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Información del Fabricante</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Fabricante *
-              </label>
-              <input
-                type="text"
-                name="fabricante"
-                value={formData.fabricante}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                País de Origen *
-              </label>
-              <input
-                type="text"
-                name="paisOrigen"
-                value={formData.paisOrigen}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Año de Fabricación *
-              </label>
-              <input
-                type="number"
-                name="añoFabricacion"
-                value={formData.añoFabricacion}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                min="1990"
-                max={new Date().getFullYear()}
-                required
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Adquisición */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Información de Adquisición</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Fecha de Adquisición *
-              </label>
-              <input
-                type="date"
-                name="fechaAdquisicion"
-                value={formData.fechaAdquisicion}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Costo de Adquisición (COP) *
-              </label>
-              <input
-                type="number"
-                name="costoAdquisicion"
-                value={formData.costoAdquisicion}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Proveedor *
-              </label>
-              <input
-                type="text"
-                name="proveedor"
-                value={formData.proveedor}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Ubicación */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Ubicación y Responsable</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Ubicación *
-              </label>
-              <input
-                type="text"
-                name="ubicacion"
-                value={formData.ubicacion}
-                onChange={handleChange}
-                placeholder="Ej: UCI - Piso 3"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Área *
-              </label>
-              <input
-                type="text"
-                name="area"
-                value={formData.area}
-                onChange={handleChange}
-                placeholder="Ej: Unidad de Cuidados Intensivos"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Responsable *
-              </label>
-              <input
-                type="text"
-                name="responsable"
-                value={formData.responsable}
-                onChange={handleChange}
-                placeholder="Ej: Dr. Juan Pérez"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Estado y Criticidad */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Estado y Clasificación</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Estado *
-              </label>
-              <select
-                name="estado"
-                value={formData.estado}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              >
-                <option value="activo">Activo</option>
-                <option value="mantenimiento">En Mantenimiento</option>
-                <option value="inactivo">Inactivo</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nivel de Criticidad *
-              </label>
-              <select
-                name="criticidad"
-                value={formData.criticidad}
-                onChange={handleChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                required
-              >
-                <option value="alta">Alta</option>
-                <option value="media">Media</option>
-                <option value="baja">Baja</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Especificaciones Técnicas */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Especificaciones Técnicas</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Voltaje
-              </label>
-              <input
-                type="text"
-                name="voltaje"
-                value={formData.voltaje}
-                onChange={handleChange}
-                placeholder="Ej: 110-240V AC"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Frecuencia
-              </label>
-              <input
-                type="text"
-                name="frecuencia"
-                value={formData.frecuencia}
-                onChange={handleChange}
-                placeholder="Ej: 50/60 Hz"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Potencia
-              </label>
-              <input
-                type="text"
-                name="potencia"
-                value={formData.potencia}
-                onChange={handleChange}
-                placeholder="Ej: 150W"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Dimensiones
-              </label>
-              <input
-                type="text"
-                name="dimensiones"
-                value={formData.dimensiones}
-                onChange={handleChange}
-                placeholder="Ej: 35 x 28 x 38 cm"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Peso
-              </label>
-              <input
-                type="text"
-                name="peso"
-                value={formData.peso}
-                onChange={handleChange}
-                placeholder="Ej: 12.5 kg"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Otras Especificaciones
-              </label>
-              <textarea
-                name="otros"
-                value={formData.otros}
-                onChange={handleChange}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Ingresa especificaciones adicionales..."
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Observaciones */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Observaciones</h3>
+        {section(
+          'Observaciones',
           <textarea
             name="observaciones"
             value={formData.observaciones}
             onChange={handleChange}
             rows={4}
-            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={textareaCls}
             placeholder="Ingresa observaciones adicionales sobre el equipo..."
-          />
-        </div>
+          />,
+        )}
 
         {/* Actions */}
-        <div className="flex gap-3 justify-end">
+        <div className="flex items-center justify-end gap-3">
           <Link
             to="/equipos"
-            className="px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="inline-flex h-11 items-center rounded-[14px] bg-bt-neutral-soft px-5 text-[15px] font-semibold text-bt-ink hover:brightness-95"
           >
             Cancelar
           </Link>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
-          >
-            <Save className="w-4 h-4" />
+          <PrimaryButton type="submit" disabled={saving} icon={<Save className="h-[18px] w-[18px]" />}>
             {saving ? 'Guardando...' : isEditing ? 'Actualizar Equipo' : 'Registrar Equipo'}
-          </button>
+          </PrimaryButton>
         </div>
       </form>
     </div>

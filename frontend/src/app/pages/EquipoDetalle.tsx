@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
-import {
-  ArrowLeft,
-  Package,
-  MapPin,
-  Calendar,
-  DollarSign,
-  Download,
-  QrCode as QrCodeIcon,
-  Edit,
-  Activity,
-} from 'lucide-react';
+import { ChevronRight, Download, QrCode as QrCodeIcon, Check, Wrench, Lock, History, Package } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { toast } from 'sonner';
 import { Bitacora, Equipo, Mantenimiento } from '../types';
 import { api } from '../services/api';
+import {
+  Card,
+  CriticidadPill,
+  EmptyState,
+  EquipoArt,
+  EstadoPill,
+  Modal,
+  PrimaryButton,
+  ProximoMantenimiento,
+  SecondaryButton,
+  Segmented,
+  SoftButton,
+  Avatar,
+  initialsOf,
+} from '../components/bt/ui';
 
 function getFriendlyQrCode(id: string) {
   const hash = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -24,7 +29,7 @@ function getFriendlyQrCode(id: string) {
 export default function EquipoDetalle() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('general');
+  const [activeTab, setActiveTab] = useState('mantenimientos');
   const [showQR, setShowQR] = useState(false);
   const [equipo, setEquipo] = useState<Equipo | null>(null);
   const [mantenimientos, setMantenimientos] = useState<Mantenimiento[]>([]);
@@ -45,14 +50,14 @@ export default function EquipoDetalle() {
   }, [id]);
 
   if (loading) {
-    return <div className="text-center py-12 text-gray-500">Cargando equipo...</div>;
+    return <div className="py-16 text-center text-sm text-bt-text2">Cargando equipo...</div>;
   }
 
   if (!equipo) {
     return (
-      <div className="text-center py-12">
-        <p className="text-gray-500">Equipo no encontrado</p>
-        <Link to="/equipos" className="text-blue-600 hover:text-blue-700 mt-4 inline-block">
+      <div className="py-16 text-center">
+        <p className="text-bt-text2">Equipo no encontrado</p>
+        <Link to="/equipos" className="mt-4 inline-block font-semibold text-bt-tint-text hover:underline">
           Volver a equipos
         </Link>
       </div>
@@ -91,422 +96,232 @@ export default function EquipoDetalle() {
   const friendlyQrCode = getFriendlyQrCode(equipo.id);
   const qrValue = `${window.location.origin}/equipos/${equipo.id}?qr=${friendlyQrCode}`;
 
+  const Row = ({ label, value }: { label: string; value: React.ReactNode }) => (
+    <div className="flex items-start justify-between gap-4 border-b border-bt-line py-3 last:border-0">
+      <span className="text-sm text-bt-text2">{label}</span>
+      <span className="text-right text-sm font-semibold text-bt-ink">{value || 'N/A'}</span>
+    </div>
+  );
+
+  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div className="mb-5 last:mb-0">
+      <p className="mb-1 text-[13px] font-semibold uppercase tracking-[0.04em] text-bt-text3">{title}</p>
+      {children}
+    </div>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <Link
-          to="/equipos"
-          className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Volver a equipos
+    <div>
+      {/* Breadcrumb */}
+      <nav className="mb-4 flex items-center gap-2 text-sm">
+        <Link to="/equipos" className="font-semibold text-bt-tint-text hover:underline">
+          Equipos
         </Link>
-        
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">{equipo.nombre}</h1>
-            <p className="text-gray-600 mt-1">Serie: {equipo.serie}</p>
-          </div>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setShowQR(true)}
-              className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2"
-            >
-              <QrCodeIcon className="w-4 h-4" />
-              Ver QR
-            </button>
-          </div>
-        </div>
-      </div>
+        <ChevronRight className="h-4 w-4 text-bt-text3" />
+        <span className="text-bt-text2 tabular">{equipo.serie}</span>
+      </nav>
 
-      {/* Status Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-              equipo.estado === 'activo' ? 'bg-green-100' :
-              equipo.estado === 'mantenimiento' ? 'bg-yellow-100' : 'bg-red-100'
-            }`}>
-              <Activity className={`w-5 h-5 ${
-                equipo.estado === 'activo' ? 'text-green-600' :
-                equipo.estado === 'mantenimiento' ? 'text-yellow-600' : 'text-red-600'
-              }`} />
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Estado</p>
-              <p className="font-semibold text-gray-900 capitalize">{equipo.estado}</p>
+      {/* Header */}
+      <Card className="mb-5">
+        <div className="flex flex-wrap items-center gap-5">
+          <div className="flex h-[140px] w-[160px] items-center justify-center rounded-[22px] bg-[#EEEAFB]">
+            <EquipoArt nombre={equipo.nombre} size={118} plain />
+          </div>
+          <div className="min-w-[260px] flex-1">
+            <p className="text-sm font-semibold text-[#6A46F0] tabular">
+              {equipo.serie} · {equipo.area} · {equipo.ubicacion}
+            </p>
+            <h1 className="mt-1 text-[30px] leading-[38px] font-extrabold tracking-[-0.03em] text-bt-ink">{equipo.nombre}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <EstadoPill estado={equipo.estado} />
+              <CriticidadPill criticidad={equipo.criticidad} long />
+              <span className="rounded-lg bg-bt-bg px-2 py-[3px] text-[12.5px]">
+                Próx. mant: <ProximoMantenimiento equipo={equipo} />
+              </span>
             </div>
           </div>
+          <SecondaryButton onClick={() => setShowQR(true)} icon={<QrCodeIcon className="h-[18px] w-[18px]" />}>
+            Ver QR
+          </SecondaryButton>
         </div>
+      </Card>
 
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-              <MapPin className="w-5 h-5 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Ubicación</p>
-              <p className="font-semibold text-gray-900">{equipo.ubicacion}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-              equipo.criticidad === 'alta' ? 'bg-red-100' :
-              equipo.criticidad === 'media' ? 'bg-yellow-100' : 'bg-blue-100'
-            }`}>
-              <Package className={`w-5 h-5 ${
-                equipo.criticidad === 'alta' ? 'text-red-600' :
-                equipo.criticidad === 'media' ? 'text-yellow-600' : 'text-blue-600'
-              }`} />
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Criticidad</p>
-              <p className="font-semibold text-gray-900 capitalize">{equipo.criticidad}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Calendar className="w-5 h-5 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-sm text-gray-600">Próximo Mant.</p>
-              <p className="font-semibold text-gray-900">
-                {equipo.proximoMantenimiento?.toLocaleDateString('es-CO') || 'N/A'}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="bg-white rounded-lg border border-gray-200">
-        <div className="border-b border-gray-200">
-          <nav className="flex gap-6 px-6">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`py-4 border-b-2 transition-colors ${
-                  activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600 font-medium'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="p-6">
-          {/* General Tab */}
-          {activeTab === 'general' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-4">Información Básica</h3>
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-sm text-gray-600">Nombre del Equipo</p>
-                      <p className="font-medium text-gray-900">{equipo.nombre}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Marca</p>
-                      <p className="font-medium text-gray-900">{equipo.marca}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Modelo</p>
-                      <p className="font-medium text-gray-900">{equipo.modelo}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Número de Serie</p>
-                      <p className="font-medium text-gray-900 font-mono">{equipo.serie}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-4">Fabricante</h3>
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-sm text-gray-600">Fabricante</p>
-                      <p className="font-medium text-gray-900">{equipo.fabricante}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">País de Origen</p>
-                      <p className="font-medium text-gray-900">{equipo.paisOrigen}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Año de Fabricación</p>
-                      <p className="font-medium text-gray-900">{equipo.añoFabricacion}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-4">Adquisición</h3>
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-sm text-gray-600">Fecha de Adquisición</p>
-                      <p className="font-medium text-gray-900">
-                        {equipo.fechaAdquisicion.toLocaleDateString('es-CO')}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Costo de Adquisición</p>
-                      <p className="font-medium text-gray-900">
-                        ${equipo.costoAdquisicion.toLocaleString('es-CO')} COP
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Proveedor</p>
-                      <p className="font-medium text-gray-900">{equipo.proveedor}</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-4">Ubicación y Responsable</h3>
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-sm text-gray-600">Ubicación</p>
-                      <p className="font-medium text-gray-900">{equipo.ubicacion}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Área</p>
-                      <p className="font-medium text-gray-900">{equipo.area}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-gray-600">Responsable</p>
-                      <p className="font-medium text-gray-900">{equipo.responsable}</p>
-                    </div>
-                  </div>
-                </div>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {/* Información */}
+        <Card>
+          <h3 className="mb-3 text-[17px] font-bold text-bt-ink">Información General</h3>
+          <Section title="Información Básica">
+            <Row label="Nombre del Equipo" value={equipo.nombre} />
+            <Row label="Marca" value={equipo.marca} />
+            <Row label="Modelo" value={equipo.modelo} />
+            <Row label="Número de Serie" value={<span className="tabular">{equipo.serie}</span>} />
+          </Section>
+          <Section title="Fabricante">
+            <Row label="Fabricante" value={equipo.fabricante} />
+            <Row label="País de Origen" value={equipo.paisOrigen} />
+            <Row label="Año de Fabricación" value={equipo.añoFabricacion} />
+          </Section>
+          <Section title="Adquisición">
+            <Row label="Fecha de Adquisición" value={equipo.fechaAdquisicion.toLocaleDateString('es-CO')} />
+            <Row label="Costo de Adquisición" value={`$${equipo.costoAdquisicion.toLocaleString('es-CO')} COP`} />
+            <Row label="Proveedor" value={equipo.proveedor} />
+          </Section>
+          <Section title="Ubicación y Responsable">
+            <Row label="Ubicación" value={equipo.ubicacion} />
+            <Row label="Área" value={equipo.area} />
+            <Row label="Responsable" value={equipo.responsable} />
+          </Section>
+          {equipo.accesorios.length > 0 && (
+            <Section title="Accesorios">
+              <div className="flex flex-wrap gap-2 pt-1">
+                {equipo.accesorios.map((accesorio, index) => (
+                  <span key={index} className="rounded-lg bg-bt-info-soft px-2.5 py-1 text-[13px] font-medium text-bt-info">
+                    {accesorio}
+                  </span>
+                ))}
               </div>
+            </Section>
+          )}
+          {equipo.observaciones && (
+            <Section title="Observaciones">
+              <p className="rounded-2xl bg-bt-bg p-4 text-sm text-bt-ink">{equipo.observaciones}</p>
+            </Section>
+          )}
+        </Card>
 
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-4">Accesorios</h3>
-                <div className="flex flex-wrap gap-2">
-                  {equipo.accesorios.map((accesorio, index) => (
+        {/* Historial */}
+        <Card>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-[17px] font-bold text-bt-ink">Historial</h3>
+            <Segmented
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                { value: 'mantenimientos', label: 'Mantenimientos' },
+                { value: 'especificaciones', label: 'Especificaciones' },
+                { value: 'bitacora', label: 'Bitácora' },
+              ].filter((t) => tabs.some((x) => x.id === t.value))}
+            />
+          </div>
+
+          {/* Mantenimientos Tab */}
+          {activeTab === 'mantenimientos' && (
+            <div>
+              {mantenimientos.map((mant, i) => (
+                <div key={mant.id} className="flex gap-4">
+                  <div className="flex flex-col items-center">
                     <span
-                      key={index}
-                      className="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm"
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                        mant.tipo === 'preventivo' ? 'bg-bt-info-soft text-bt-info' : 'bg-bt-warn-soft text-[#D97706]'
+                      }`}
                     >
-                      {accesorio}
+                      {mant.tipo === 'preventivo' ? <Check className="h-4 w-4" /> : <Wrench className="h-4 w-4" />}
                     </span>
-                  ))}
+                    {i < mantenimientos.length - 1 && <span className="w-0.5 flex-1 bg-bt-line" />}
+                  </div>
+                  <div className="min-w-0 flex-1 pb-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[15px] font-semibold text-bt-ink">
+                        {mant.tipo.charAt(0).toUpperCase() + mant.tipo.slice(1)}
+                      </p>
+                      <span className="shrink-0 text-[13px] text-bt-text2 tabular">{mant.fecha.toLocaleDateString('es-CO')}</span>
+                    </div>
+                    <p className="text-[13px] text-bt-text2 tabular">
+                      Técnico: {mant.tecnicoResponsable}
+                      {mant.duracion && <> · Duración: {mant.duracion}h</>}
+                      {mant.costo && <> · ${mant.costo.toLocaleString('es-CO')}</>}
+                    </p>
+                    <p className="mt-1 text-sm text-bt-ink">{mant.descripcion}</p>
+                    {mant.observaciones && <p className="mt-0.5 text-[13px] text-bt-text2">{mant.observaciones}</p>}
+                    {mant.repuestos && mant.repuestos.length > 0 && (
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[13px] text-bt-text2">Repuestos utilizados:</span>
+                        {mant.repuestos.map((rep, idx) => (
+                          <span key={idx} className="rounded-lg bg-bt-neutral-soft px-2 py-0.5 text-[12.5px] font-medium text-bt-ink">
+                            {rep}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              {equipo.observaciones && (
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-2">Observaciones</h3>
-                  <p className="text-gray-700 bg-gray-50 p-4 rounded-lg">{equipo.observaciones}</p>
-                </div>
+              ))}
+              {mantenimientos.length === 0 && (
+                <EmptyState icon={<Wrench className="h-7 w-7" />} title="No hay mantenimientos registrados" />
               )}
             </div>
           )}
 
           {/* Especificaciones Tab */}
           {activeTab === 'especificaciones' && (
-            <div className="space-y-6">
-              <h3 className="font-semibold text-gray-900 mb-4">Especificaciones Técnicas</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {equipo.especificaciones.voltaje && (
-                  <div>
-                    <p className="text-sm text-gray-600">Voltaje</p>
-                    <p className="font-medium text-gray-900">{equipo.especificaciones.voltaje}</p>
-                  </div>
-                )}
-                {equipo.especificaciones.frecuencia && (
-                  <div>
-                    <p className="text-sm text-gray-600">Frecuencia</p>
-                    <p className="font-medium text-gray-900">{equipo.especificaciones.frecuencia}</p>
-                  </div>
-                )}
-                {equipo.especificaciones.potencia && (
-                  <div>
-                    <p className="text-sm text-gray-600">Potencia</p>
-                    <p className="font-medium text-gray-900">{equipo.especificaciones.potencia}</p>
-                  </div>
-                )}
-                {equipo.especificaciones.dimensiones && (
-                  <div>
-                    <p className="text-sm text-gray-600">Dimensiones</p>
-                    <p className="font-medium text-gray-900">{equipo.especificaciones.dimensiones}</p>
-                  </div>
-                )}
-                {equipo.especificaciones.peso && (
-                  <div>
-                    <p className="text-sm text-gray-600">Peso</p>
-                    <p className="font-medium text-gray-900">{equipo.especificaciones.peso}</p>
-                  </div>
-                )}
-              </div>
+            <div>
+              {equipo.especificaciones.voltaje && <Row label="Voltaje" value={equipo.especificaciones.voltaje} />}
+              {equipo.especificaciones.frecuencia && <Row label="Frecuencia" value={equipo.especificaciones.frecuencia} />}
+              {equipo.especificaciones.potencia && <Row label="Potencia" value={equipo.especificaciones.potencia} />}
+              {equipo.especificaciones.dimensiones && <Row label="Dimensiones" value={equipo.especificaciones.dimensiones} />}
+              {equipo.especificaciones.peso && <Row label="Peso" value={equipo.especificaciones.peso} />}
               {equipo.especificaciones.otros && (
-                <div className="bg-gray-50 p-4 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-2">Otras Especificaciones</p>
-                  <p className="text-gray-900">{equipo.especificaciones.otros}</p>
+                <div className="mt-4">
+                  <p className="mb-1 text-sm text-bt-text2">Otras Especificaciones</p>
+                  <p className="rounded-2xl bg-bt-bg p-4 text-sm text-bt-ink">{equipo.especificaciones.otros}</p>
                 </div>
               )}
-            </div>
-          )}
-
-          {/* Mantenimientos Tab */}
-          {activeTab === 'mantenimientos' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-gray-900">Historial de Mantenimiento</h3>
-              </div>
-              
-              <div className="space-y-4">
-                {mantenimientos.map((mant) => (
-                  <div
-                    key={mant.id}
-                    className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors"
-                  >
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          mant.tipo === 'preventivo'
-                            ? 'bg-blue-100 text-blue-700'
-                            : 'bg-red-100 text-red-700'
-                        }`}>
-                          {mant.tipo.charAt(0).toUpperCase() + mant.tipo.slice(1)}
-                        </span>
-                        <span className="text-sm text-gray-600">
-                          {mant.fecha.toLocaleDateString('es-CO')}
-                        </span>
-                      </div>
-                      {mant.costo && (
-                        <span className="text-sm font-medium text-gray-900">
-                          ${mant.costo.toLocaleString('es-CO')}
-                        </span>
-                      )}
-                    </div>
-                    
-                    <h4 className="font-medium text-gray-900 mb-2">{mant.descripcion}</h4>
-                    {mant.observaciones && (
-                      <p className="text-sm text-gray-600 mb-3">{mant.observaciones}</p>
-                    )}
-                    
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                      <span>Técnico: {mant.tecnicoResponsable}</span>
-                      {mant.duracion && <span>Duración: {mant.duracion}h</span>}
-                    </div>
-                    
-                    {mant.repuestos && mant.repuestos.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-gray-200">
-                        <p className="text-sm text-gray-600 mb-2">Repuestos utilizados:</p>
-                        <div className="flex flex-wrap gap-2">
-                          {mant.repuestos.map((rep, idx) => (
-                            <span key={idx} className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs">
-                              {rep}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-                
-                {mantenimientos.length === 0 && (
-                  <p className="text-center text-gray-500 py-8">
-                    No hay mantenimientos registrados
-                  </p>
-                )}
-              </div>
+              {!Object.values(equipo.especificaciones).some(Boolean) && (
+                <EmptyState icon={<Package className="h-7 w-7" />} title="Sin especificaciones técnicas registradas" />
+              )}
             </div>
           )}
 
           {/* Bitácora Tab */}
           {activeTab === 'bitacora' && (
-            <div className="space-y-4">
-              <h3 className="font-semibold text-gray-900 mb-4">Bitácora de Actividades</h3>
-              
-              <div className="space-y-4">
-                {bitacoras.map((bit) => (
-                  <div
-                    key={bit.id}
-                    className="border-l-4 border-blue-500 bg-gray-50 p-4 rounded-r-lg"
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <p className="font-medium text-gray-900">{bit.accion}</p>
-                        <p className="text-sm text-gray-600">{bit.usuario}</p>
-                      </div>
-                      <span className="text-xs text-gray-500">
-                        {bit.fecha.toLocaleString('es-CO')}
-                      </span>
+            <div className="space-y-3">
+              {bitacoras.map((bit) => (
+                <div key={bit.id} className="flex gap-3 rounded-2xl bg-bt-bg p-4">
+                  <Avatar text={initialsOf(bit.usuario)} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-[15px] font-semibold text-bt-ink">{bit.accion}</p>
+                      <span className="shrink-0 text-[13px] text-bt-text2 tabular">{bit.fecha.toLocaleString('es-CO')}</span>
                     </div>
-                    <p className="text-sm text-gray-700 mb-2">{bit.detalles}</p>
+                    <p className="text-[13px] text-bt-text2">{bit.usuario}</p>
+                    <p className="mt-1 text-sm text-bt-ink">{bit.detalles}</p>
                     {bit.firmaDigital && (
-                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-2 pt-2 border-t border-gray-200">
-                        <span className="font-mono bg-white px-2 py-1 rounded">
-                          🔒 Firma: {bit.firmaDigital}
-                        </span>
-                      </div>
+                      <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-bt-ok-soft px-2 py-0.5 text-[12.5px] font-medium text-bt-ok">
+                        <Lock className="h-3 w-3" /> Firma: {bit.firmaDigital}
+                      </p>
                     )}
                   </div>
-                ))}
-                
-                {bitacoras.length === 0 && (
-                  <p className="text-center text-gray-500 py-8">
-                    No hay registros en la bitácora
-                  </p>
-                )}
-              </div>
+                </div>
+              ))}
+              {bitacoras.length === 0 && (
+                <EmptyState icon={<History className="h-7 w-7" />} title="No hay registros en la bitácora" />
+              )}
             </div>
           )}
-        </div>
+        </Card>
       </div>
 
       {/* QR Modal */}
       {showQR && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6">
-            <h3 className="text-xl font-semibold text-gray-900 mb-4">Código QR del Equipo</h3>
-            <div className="flex justify-center mb-4">
-              <QRCodeSVG
-                id="qr-code"
-                value={qrValue}
-                size={256}
-                level="H"
-                includeMargin={true}
-              />
+        <Modal title="Código QR del Equipo" onClose={() => setShowQR(false)} width="max-w-sm">
+          <div className="flex flex-col items-center text-center">
+            <div className="rounded-[20px] bg-white p-3 ring-1 ring-bt-line">
+              <QRCodeSVG id="qr-code" value={qrValue} size={232} level="H" includeMargin={true} />
             </div>
-            <div className="text-center mb-3">
-              <span className="inline-flex px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium">
-                {friendlyQrCode}
-              </span>
-            </div>
-            <p className="text-sm text-gray-600 text-center mb-4">
-              Escanea este código para acceder a la hoja de vida del equipo
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowQR(false)}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-              >
+            <span className="mt-4 rounded-lg bg-bt-tint-soft px-3 py-1 text-sm font-bold text-bt-tint-text tabular">
+              {friendlyQrCode}
+            </span>
+            <p className="mt-3 text-sm text-bt-text2">Escanea este código para acceder a la hoja de vida del equipo</p>
+            <div className="mt-6 grid w-full grid-cols-2 gap-3">
+              <SoftButton tone="neutral" onClick={() => setShowQR(false)} className="h-11">
                 Cerrar
-              </button>
-              <button
-                onClick={downloadQR}
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-              >
-                <Download className="w-4 h-4" />
+              </SoftButton>
+              <PrimaryButton onClick={downloadQR} icon={<Download className="h-[18px] w-[18px]" />}>
                 Descargar
-              </button>
+              </PrimaryButton>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../contexts/AuthContext';
-import {
-  Package,
-  Wrench,
-  Bell,
-  AlertTriangle,
-  TrendingUp,
-  Activity,
-  DollarSign,
-} from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
+import { AlertTriangle, Wrench } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { Alerta, Equipo, Mantenimiento } from '../types';
 import { api } from '../services/api';
+import { Card, CardTitle, EquipoArt, Pill, TipoPill, criticidadStyles } from '../components/bt/ui';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -49,260 +43,231 @@ export default function Dashboard() {
 
   // Datos para gráficas
   const estadoData = [
-    { name: 'Activos', value: equiposActivos, color: '#10b981' },
-    { name: 'Mantenimiento', value: equiposMantenimiento, color: '#f59e0b' },
-    { name: 'Inactivos', value: equiposInactivos, color: '#ef4444' },
+    { name: 'Activos', value: equiposActivos, color: '#14A66B' },
+    { name: 'En mantenimiento', value: equiposMantenimiento, color: '#E5A400' },
+    { name: 'Inactivos', value: equiposInactivos, color: '#E5322D' },
   ];
 
   const criticidadData = [
-    { name: 'Alta', value: equipos.filter(e => e.criticidad === 'alta').length, color: '#ef4444' },
-    { name: 'Media', value: equipos.filter(e => e.criticidad === 'media').length, color: '#f59e0b' },
-    { name: 'Baja', value: equipos.filter(e => e.criticidad === 'baja').length, color: '#10b981' },
+    { key: 'alta' as const, value: equipos.filter(e => e.criticidad === 'alta').length },
+    { key: 'media' as const, value: equipos.filter(e => e.criticidad === 'media').length },
+    { key: 'baja' as const, value: equipos.filter(e => e.criticidad === 'baja').length },
   ];
 
-  const mantenimientosPorMes = [
-    { mes: 'Ene', preventivo: 3, correctivo: 1 },
-    { mes: 'Feb', preventivo: 2, correctivo: 2 },
-    { mes: 'Mar', preventivo: 4, correctivo: 1 },
-    { mes: 'Abr', preventivo: 3, correctivo: 2 },
-  ];
+  const noLeidas = alertas
+    .filter(a => !a.leida)
+    .sort((a, b) => ['alta', 'media', 'baja'].indexOf(a.prioridad) - ['alta', 'media', 'baja'].indexOf(b.prioridad));
+  const altas = noLeidas.filter(a => a.prioridad === 'alta').length;
 
-  const stats = [
-    {
-      label: 'Total Equipos',
-      value: totalEquipos,
-      icon: Package,
-      color: 'bg-blue-500',
-      change: '+2.5%',
-      trend: 'up',
-    },
-    {
-      label: 'En Mantenimiento',
-      value: equiposMantenimiento,
-      icon: Wrench,
-      color: 'bg-yellow-500',
-      change: '-1.2%',
-      trend: 'down',
-    },
-    {
-      label: 'Alertas Activas',
-      value: alertasActivas,
-      icon: Bell,
-      color: 'bg-red-500',
-      change: '+5.7%',
-      trend: 'up',
-    },
-    {
-      label: 'Equipos Críticos',
-      value: equiposCriticos,
-      icon: AlertTriangle,
-      color: 'bg-orange-500',
-      change: '0%',
-      trend: 'neutral',
-    },
-  ];
+  const today = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Welcome */}
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">
-          Bienvenido, {user?.nombre} 👋
+      <div className="mb-6">
+        <p className="text-[15px] text-bt-text2">{today.charAt(0).toUpperCase() + today.slice(1)}</p>
+        <h1 className="text-[32px] leading-[40px] font-extrabold tracking-[-0.03em] text-bt-ink">
+          Hola, {user?.nombre}
         </h1>
-        <p className="text-gray-600 mt-1">
-          Resumen general del sistema de equipos biomédicos
-        </p>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg transition-shadow"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">{stat.label}</p>
-                  <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
-                  <div className="flex items-center gap-1 mt-2">
-                    <TrendingUp
-                      className={`w-4 h-4 ${
-                        stat.trend === 'up'
-                          ? 'text-green-600'
-                          : stat.trend === 'down'
-                          ? 'text-red-600'
-                          : 'text-gray-600'
-                      }`}
-                    />
-                    <span
-                      className={`text-sm ${
-                        stat.trend === 'up'
-                          ? 'text-green-600'
-                          : stat.trend === 'down'
-                          ? 'text-red-600'
-                          : 'text-gray-600'
-                      }`}
-                    >
-                      {stat.change}
-                    </span>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        {/* Atención inmediata */}
+        <Card className="xl:col-span-2 bg-gradient-to-b from-[#FFF3F2] to-white" padded={false}>
+          <div className="flex items-start justify-between gap-4 px-5 pt-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bt-urgent-soft text-bt-urgent">
+                <AlertTriangle className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-[17px] font-bold text-bt-ink">Atención inmediata</h3>
+                <p className="text-sm text-bt-text2">
+                  {alertasActivas} alertas sin leer · {altas} de prioridad alta
+                </p>
+              </div>
+            </div>
+            <Link to="/alertas" className="shrink-0 pt-2 text-sm font-semibold text-bt-tint-text hover:underline">
+              Ver todas
+            </Link>
+          </div>
+          <div className="mt-3 px-2 pb-2">
+            {noLeidas.length === 0 ? (
+              <p className="px-3 py-8 text-center text-sm text-bt-text2">No hay alertas sin leer</p>
+            ) : (
+              <table className="w-full">
+                <thead>
+                  <tr className="text-left text-[13px] font-semibold text-bt-text2">
+                    <th className="px-3 py-2">Equipo</th>
+                    <th className="hidden px-3 py-2 md:table-cell">Alerta</th>
+                    <th className="hidden px-3 py-2 sm:table-cell">Prioridad</th>
+                    <th className="px-3 py-2" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {noLeidas.slice(0, 4).map((a) => (
+                    <tr key={a.id} className="border-t border-bt-line">
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-3">
+                          <EquipoArt nombre={a.equipoNombre} size={40} />
+                          <div className="min-w-0">
+                            <span className="font-semibold text-bt-ink">{a.equipoNombre}</span>
+                            <p className="text-[13px] text-bt-text2 md:hidden">{a.mensaje}</p>
+                            <span className="mt-1 inline-block sm:hidden">
+                              <Pill className={criticidadStyles[a.prioridad].cls} dot={a.prioridad === 'alta'}>
+                                {criticidadStyles[a.prioridad].label}
+                              </Pill>
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="hidden px-3 py-3 text-sm text-bt-text2 md:table-cell">{a.mensaje}</td>
+                      <td className="hidden px-3 py-3 sm:table-cell">
+                        <Pill className={criticidadStyles[a.prioridad].cls} dot={a.prioridad === 'alta'}>
+                          {criticidadStyles[a.prioridad].label}
+                        </Pill>
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <Link
+                          to={`/equipos/${a.equipoId}`}
+                          className="inline-flex h-9 items-center rounded-xl bg-bt-tint-soft px-3.5 text-sm font-semibold text-bt-tint-text hover:brightness-95"
+                        >
+                          Ver
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </Card>
+
+        {/* Inventario */}
+        <Card>
+          <CardTitle>Estado de equipos</CardTitle>
+          <div className="flex items-center gap-5">
+            <div className="relative h-[136px] w-[136px] shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={totalEquipos ? estadoData : [{ name: 'vacío', value: 1, color: '#E8ECF0' }]}
+                    dataKey="value"
+                    innerRadius={52}
+                    outerRadius={66}
+                    paddingAngle={totalEquipos ? 2 : 0}
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="none"
+                  >
+                    {(totalEquipos ? estadoData : [{ color: '#E8ECF0' }]).map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-[28px] font-extrabold leading-none text-bt-ink tabular">{totalEquipos}</span>
+                <span className="text-xs text-bt-text2">equipos</span>
+              </div>
+            </div>
+            <ul className="flex-1 space-y-2.5">
+              {estadoData.map((item) => (
+                <li key={item.name} className="flex items-center gap-2 text-sm">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span className="flex-1 text-bt-text2">{item.name}</span>
+                  <span className="font-bold text-bt-ink tabular">{item.value}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+
+        {/* Actividad reciente */}
+        <Card>
+          <CardTitle action={<Link to="/mantenimientos" className="text-sm font-semibold text-bt-tint-text hover:underline">Ver todos</Link>}>
+            Actividad reciente
+          </CardTitle>
+          <div className="divide-y divide-bt-line">
+            {mantenimientos.slice(0, 5).map((mant) => {
+              const equipo = equipos.find(e => e.id === mant.equipoId);
+              return (
+                <div key={mant.id} className="flex items-center gap-3 py-3 first:pt-0">
+                  <div className="w-10 shrink-0 text-center">
+                    <p className="text-lg font-bold leading-6 text-bt-ink tabular">{mant.fecha.getDate()}</p>
+                    <p className="text-xs text-bt-text2">
+                      {mant.fecha.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '')}
+                    </p>
                   </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-bt-ink">{equipo?.nombre}</p>
+                    <p className="truncate text-[13px] text-bt-text2">{mant.descripcion}</p>
+                    <p className="truncate text-xs text-bt-text3">{mant.tecnicoResponsable}</p>
+                  </div>
+                  <TipoPill tipo={mant.tipo} />
                 </div>
-                <div className={`${stat.color} w-14 h-14 rounded-xl flex items-center justify-center`}>
-                  <Icon className="w-7 h-7 text-white" />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Estado de Equipos */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Estado de Equipos</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <PieChart>
-              <Pie
-                data={estadoData}
-                cx="50%"
-                cy="50%"
-                labelLine={false}
-                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                outerRadius={100}
-                fill="#8884d8"
-                dataKey="value"
-              >
-                {estadoData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={entry.color} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="flex justify-center gap-6 mt-4">
-            {estadoData.map((item) => (
-              <div key={item.name} className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                <span className="text-sm text-gray-600">{item.name}</span>
-              </div>
-            ))}
+              );
+            })}
+            {mantenimientos.length === 0 && (
+              <p className="py-6 text-center text-sm text-bt-text2">Sin mantenimientos registrados</p>
+            )}
           </div>
-        </div>
+        </Card>
 
-        {/* Criticidad */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Nivel de Criticidad</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={criticidadData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="value" fill="#3b82f6" />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Mantenimientos Chart */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">Mantenimientos por Mes</h3>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-blue-500 rounded-full" />
-              <span className="text-sm text-gray-600">Preventivo</span>
+        {/* Este mes */}
+        <Card>
+          <CardTitle>Este mes</CardTitle>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-bt-bg p-4">
+              <p className="text-[13px] text-bt-text2">Mantenimientos</p>
+              <p className="mt-1 text-[28px] font-extrabold leading-8 text-bt-ink tabular">{mantenimientosMes}</p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 bg-red-500 rounded-full" />
-              <span className="text-sm text-gray-600">Correctivo</span>
-            </div>
-          </div>
-        </div>
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={mantenimientosPorMes}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="mes" />
-            <YAxis />
-            <Tooltip />
-            <Line type="monotone" dataKey="preventivo" stroke="#3b82f6" strokeWidth={2} />
-            <Line type="monotone" dataKey="correctivo" stroke="#ef4444" strokeWidth={2} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Bottom Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-100 mb-1">Mantenimientos Este Mes</p>
-              <p className="text-4xl font-bold">{mantenimientosMes}</p>
-            </div>
-            <Activity className="w-12 h-12 text-blue-200" />
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-100 mb-1">Equipos Activos</p>
-              <p className="text-4xl font-bold">{equiposActivos}</p>
-            </div>
-            <Package className="w-12 h-12 text-green-200" />
-          </div>
-        </div>
-
-        <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-purple-100 mb-1">Costo Mantenimiento Mes</p>
-              <p className="text-2xl font-bold">
+            <div className="rounded-2xl bg-bt-bg p-4">
+              <p className="text-[13px] text-bt-text2">Costo mantenimiento</p>
+              <p className="mt-1 text-[28px] font-extrabold leading-8 text-bt-ink tabular">
                 ${(costoMantenimientoMes / 1000000).toFixed(1)}M
               </p>
             </div>
-            <DollarSign className="w-12 h-12 text-purple-200" />
+            <div className="rounded-2xl bg-bt-bg p-4">
+              <p className="text-[13px] text-bt-text2">Equipos activos</p>
+              <p className="mt-1 text-[28px] font-extrabold leading-8 text-bt-ink tabular">{equiposActivos}</p>
+            </div>
+            <div className="rounded-2xl bg-bt-bg p-4">
+              <p className="flex items-center gap-1.5 text-[13px] text-bt-text2">
+                <Wrench className="h-3.5 w-3.5" /> En mantenimiento
+              </p>
+              <p className="mt-1 text-[28px] font-extrabold leading-8 text-bt-ink tabular">{equiposMantenimiento}</p>
+            </div>
           </div>
-        </div>
-      </div>
+        </Card>
 
-      {/* Recent Activity */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Actividad Reciente</h3>
-        <div className="space-y-4">
-          {mantenimientos.slice(0, 5).map((mant) => {
-            const equipo = equipos.find(e => e.id === mant.equipoId);
-            return (
-              <div key={mant.id} className="flex items-start gap-4 pb-4 border-b border-gray-100 last:border-0">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                  mant.tipo === 'preventivo' ? 'bg-blue-100' : 'bg-red-100'
-                }`}>
-                  <Wrench className={`w-5 h-5 ${
-                    mant.tipo === 'preventivo' ? 'text-blue-600' : 'text-red-600'
-                  }`} />
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium text-gray-900">{equipo?.nombre}</p>
-                  <p className="text-sm text-gray-600">{mant.descripcion}</p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {mant.tecnicoResponsable} • {mant.fecha.toLocaleDateString('es-CO')}
-                  </p>
-                </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                  mant.tipo === 'preventivo'
-                    ? 'bg-blue-100 text-blue-700'
-                    : 'bg-red-100 text-red-700'
-                }`}>
-                  {mant.tipo}
-                </span>
+        {/* Por criticidad */}
+        <Card>
+          <CardTitle
+            action={<Link to="/criticidad" className="text-sm font-semibold text-bt-tint-text hover:underline">Ver detalle</Link>}
+          >
+            Por criticidad
+          </CardTitle>
+          <div className="mb-4 flex h-3 gap-1 overflow-hidden rounded-full bg-bt-line">
+            {totalEquipos > 0 &&
+              criticidadData
+                .filter((c) => c.value > 0)
+                .map((c) => (
+                  <div key={c.key} style={{ flex: c.value, background: criticidadStyles[c.key].bar }} />
+                ))}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {criticidadData.map((c) => (
+              <div key={c.key} className="rounded-2xl bg-bt-bg p-4">
+                <p className="text-[13px] text-bt-text2">{criticidadStyles[c.key].label}</p>
+                <p className="mt-1 text-[28px] font-extrabold leading-8 text-bt-ink tabular">{c.value}</p>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+          <p className="mt-4 flex items-center gap-2 text-[13px] text-bt-text2">
+            <AlertTriangle className="h-4 w-4 text-bt-urgent" />
+            {equiposCriticos} equipos de criticidad alta
+          </p>
+        </Card>
       </div>
     </div>
   );

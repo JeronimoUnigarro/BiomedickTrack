@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Mail, ArrowLeft, CheckCircle, QrCode, Lock } from 'lucide-react';
+import { Mail, ArrowLeft, CheckCircle, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../services/api';
+import { AuthLayout, AuthTitle, IconInput } from '../components/bt/AuthLayout';
+import { PrimaryButton } from '../components/bt/ui';
 
 export default function RecuperarContraseña() {
   const navigate = useNavigate();
@@ -44,7 +46,6 @@ export default function RecuperarContraseña() {
     }
 
     setLoading(true);
-
     try {
       await api.resetPassword(token, password);
       setResetDone(true);
@@ -57,163 +58,101 @@ export default function RecuperarContraseña() {
     }
   };
 
+  const spinner = <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />;
+  const label = 'mb-1.5 block text-[13px] font-semibold text-bt-ink';
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-2xl mb-4">
-            <QrCode className="w-9 h-9 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-gray-900">BiomedicTrack</h1>
-          <p className="text-gray-600 mt-2">Sistema de Gestion de Equipos Biomedicos</p>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
-          {token && !resetDone ? (
-            <>
-              <div className="mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">Nueva Contraseña</h2>
-                <p className="text-gray-600 mt-1">
-                  Ingresa una nueva contraseña para tu cuenta.
-                </p>
-              </div>
-
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                    Nueva Contrasena
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input
-                      id="password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="********"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                    Confirmar Contraseña
-                  </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input
-                      id="confirmPassword"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="********"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Actualizando...
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="w-5 h-5" />
-                      Actualizar Contraseña
-                    </>
-                  )}
-                </button>
-              </form>
-            </>
-          ) : resetDone ? (
-            <div className="text-center py-6">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Contraseña Actualizada</h3>
-              <p className="text-gray-600 mb-6">
-                Ya puedes iniciar sesion con tu nueva contraseña.
-              </p>
+    <AuthLayout>
+      {token && !resetDone ? (
+        <>
+          <AuthTitle title="Nueva contraseña" subtitle="Ingresa una nueva contraseña para tu cuenta." />
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div>
+              <label htmlFor="password" className={label}>
+                Nueva Contrasena
+              </label>
+              <IconInput
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="********"
+                required
+                icon={<Lock className="h-[18px] w-[18px]" />}
+              />
             </div>
-          ) : !sent ? (
-            <>
-              <div className="mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">Recuperar Contraseña</h2>
-                <p className="text-gray-600 mt-1">
-                  Ingresa tu correo electronico y procesaremos tu solicitud de recuperacion.
-                </p>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                    Correo Electronico
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                    <input
-                      id="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="tu@email.com"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Enviando...
-                    </>
-                  ) : (
-                    <>
-                      <Mail className="w-5 h-5" />
-                      Enviar Instrucciones
-                    </>
-                  )}
-                </button>
-              </form>
-            </>
-          ) : (
-            <div className="text-center py-6">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600" />
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Solicitud Enviada</h3>
-              <p className="text-gray-600 mb-6">
-                Si el correo existe, se genero una solicitud para <strong>{email}</strong>.
-              </p>
+            <div>
+              <label htmlFor="confirmPassword" className={label}>
+                Confirmar Contraseña
+              </label>
+              <IconInput
+                id="confirmPassword"
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="********"
+                required
+                icon={<Lock className="h-[18px] w-[18px]" />}
+              />
             </div>
-          )}
+            <PrimaryButton type="submit" disabled={loading} className="h-12 w-full">
+              {loading ? <>{spinner}Actualizando...</> : 'Actualizar Contraseña'}
+            </PrimaryButton>
+          </form>
+        </>
+      ) : resetDone ? (
+        <Success title="Contraseña Actualizada">Ya puedes iniciar sesion con tu nueva contraseña.</Success>
+      ) : !sent ? (
+        <>
+          <AuthTitle
+            title="Recuperar contraseña"
+            subtitle="Ingresa tu correo electronico y procesaremos tu solicitud de recuperacion."
+          />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="email" className={label}>
+                Correo
+              </label>
+              <IconInput
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@email.com"
+                required
+                icon={<Mail className="h-[18px] w-[18px]" />}
+              />
+            </div>
+            <PrimaryButton type="submit" disabled={loading} className="h-12 w-full">
+              {loading ? <>{spinner}Enviando...</> : 'Enviar Instrucciones'}
+            </PrimaryButton>
+          </form>
+        </>
+      ) : (
+        <Success title="Solicitud Enviada">
+          Si el correo existe, se genero una solicitud para <strong className="text-bt-ink">{email}</strong>.
+        </Success>
+      )}
 
-          <div className="mt-6 pt-6 border-t border-gray-200 text-center">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700 font-medium"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Volver al inicio de sesion
-            </Link>
-          </div>
-        </div>d
+      <Link
+        to="/"
+        className="mt-6 flex items-center justify-center gap-2 text-sm font-semibold text-bt-tint-text hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Volver al inicio de sesion
+      </Link>
+    </AuthLayout>
+  );
+}
+
+function Success({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="py-4 text-center">
+      <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-bt-ok-soft">
+        <CheckCircle className="h-10 w-10 text-bt-ok" />
       </div>
+      <h2 className="text-2xl font-extrabold tracking-[-0.02em] text-bt-ink">{title}</h2>
+      <p className="mt-2 text-[15px] text-bt-text2">{children}</p>
     </div>
   );
 }
