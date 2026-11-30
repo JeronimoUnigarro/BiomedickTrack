@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Generado por deploy\windows\03-instalar.ps1. Se copia a frontend\dist en cada actualizacion. -->
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+{{HTTPS_REDIRECT}}
+        <!-- Todo lo que empiece por /api va al backend FastAPI (solo escucha en 127.0.0.1) -->
+        <rule name="API BiomedicTrack" stopProcessing="true">
+          <match url="^api/(.*)" />
+          <action type="Rewrite" url="http://127.0.0.1:{{API_PORT}}/api/{R:1}" />
+        </rule>
+        <!-- React Router: cualquier ruta que no sea un archivo devuelve index.html -->
+        <rule name="SPA" stopProcessing="true">
+          <match url=".*" />
+          <conditions logicalGrouping="MatchAll">
+            <add input="{REQUEST_FILENAME}" matchType="IsFile" negate="true" />
+            <add input="{REQUEST_FILENAME}" matchType="IsDirectory" negate="true" />
+          </conditions>
+          <action type="Rewrite" url="/index.html" />
+        </rule>
+      </rules>
+    </rewrite>
+    <httpProtocol>
+      <customHeaders>
+        <add name="X-Content-Type-Options" value="nosniff" />
+        <add name="X-Frame-Options" value="SAMEORIGIN" />
+        <add name="Referrer-Policy" value="same-origin" />
+      </customHeaders>
+    </httpProtocol>
+    <staticContent>
+      <clientCache cacheControlMode="UseMaxAge" cacheControlMaxAge="7.00:00:00" />
+    </staticContent>
+  </system.webServer>
+  <!-- index.html nunca se guarda en cache, para que cada actualizacion se vea de inmediato -->
+  <location path="index.html">
+    <system.webServer>
+      <staticContent>
+        <clientCache cacheControlMode="DisableCache" />
+      </staticContent>
+    </system.webServer>
+  </location>
+</configuration>

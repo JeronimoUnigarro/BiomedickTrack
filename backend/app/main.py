@@ -26,9 +26,9 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version="1.0.0",
         debug=settings.debug,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
 
     app.add_middleware(
@@ -55,9 +55,10 @@ def create_app() -> FastAPI:
     def health():
         return {"success": True, "status": "ok"}
 
-    @app.on_event("startup")
-    async def start_maintenance_scheduler():
-        asyncio.create_task(maintenance_alert_scheduler())
+    if settings.enable_scheduler:
+        @app.on_event("startup")
+        async def start_maintenance_scheduler():
+            asyncio.create_task(maintenance_alert_scheduler())
 
     return app
 
