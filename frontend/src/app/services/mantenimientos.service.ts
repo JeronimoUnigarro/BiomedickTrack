@@ -1,11 +1,13 @@
 import { Bitacora, Mantenimiento } from '../types';
-import { asDate, request } from './api-client';
+import { asDate, asNumber, request } from './api-client';
 
 function normalizeMantenimiento(mantenimiento: any): Mantenimiento {
   return {
     ...mantenimiento,
     fecha: asDate(mantenimiento.fecha),
     createdAt: asDate(mantenimiento.createdAt),
+    costo: asNumber(mantenimiento.costo),
+    duracion: asNumber(mantenimiento.duracion),
     repuestos: Array.isArray(mantenimiento.repuestos) ? mantenimiento.repuestos : [],
   };
 }

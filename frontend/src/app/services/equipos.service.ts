@@ -1,5 +1,5 @@
 import { Equipo } from '../types';
-import { asDate, optionalDate, request } from './api-client';
+import { asDate, asNumber, optionalDate, request } from './api-client';
 
 function normalizeEquipo(equipo: any): Equipo {
   const legacyYear = equipo['aÃ±oFabricacion'];
@@ -13,6 +13,7 @@ function normalizeEquipo(equipo: any): Equipo {
     ultimoMantenimiento: optionalDate(equipo.ultimoMantenimiento),
     proximoMantenimiento: optionalDate(equipo.proximoMantenimiento),
     createdAt: asDate(equipo.createdAt),
+    costoAdquisicion: asNumber(equipo.costoAdquisicion) ?? 0,
     especificaciones: equipo.especificaciones ?? {},
     accesorios: Array.isArray(equipo.accesorios) ? equipo.accesorios : [],
   };

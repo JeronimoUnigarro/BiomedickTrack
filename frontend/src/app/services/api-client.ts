@@ -61,6 +61,16 @@ export function optionalDate(value: unknown): Date | undefined {
   return value ? parseApiDate(value) : undefined;
 }
 
+/**
+ * Convierte montos de la API a numero. El backend serializa los Decimal como texto
+ * ("20000.00"); sumarlos sin convertir concatenaba textos y daba NaN en los reportes.
+ */
+export function asNumber(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === '') return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 /** Fecha local en formato "YYYY-MM-DD" (para inputs type="date" y la API). */
 export function toInputDate(date: Date = new Date()): string {
   const y = date.getFullYear();
