@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from collections import defaultdict
 from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -38,7 +41,12 @@ class AlertaService:
         self.db.commit()
         return {"updated": True}
 
-    def sync_equipo_alertas(self, equipo: Equipo):
+    def sync_equipo_alertas(self, equipo: Equipo, existentes: list[Alerta] | None = None):
+        """Sincroniza las alertas de un equipo.
+
+        `existentes` (opcional) son las alertas ya cargadas de ese equipo; sync_all las pasa
+        precargadas para no consultar la base por cada equipo.
+        """
         base_date = equipo.ultimo_mantenimiento or equipo.fecha_adquisicion
         expected_next = next_maintenance_date(base_date, equipo.criticidad)
         if equipo.proximo_mantenimiento != expected_next:
@@ -50,6 +58,7 @@ class AlertaService:
                 TipoAlerta.equipo_inactivo,
                 "Equipo inactivo - Requiere revision operacional",
                 PrioridadAlerta.alta,
+                existentes=existentes,
             )
         if equipo.criticidad == CriticidadEquipo.alta:
             self._create_if_missing(
@@ -57,6 +66,7 @@ class AlertaService:
                 TipoAlerta.equipo_critico,
                 "Equipo critico - Verificar disponibilidad y mantenimiento",
                 PrioridadAlerta.media,
+                existentes=existentes,
             )
         if equipo.proximo_mantenimiento:
             today = date.today()
@@ -72,6 +82,7 @@ class AlertaService:
                     f"Mantenimiento vencido ({equipo.proximo_mantenimiento.isoformat()})",
                     PrioridadAlerta.alta,
                     maintenance_date=equipo.proximo_mantenimiento,
+                    existentes=existentes,
                 )
             elif days_left <= 10:
                 self._create_if_missing(
@@ -80,14 +91,20 @@ class AlertaService:
                     f"Mantenimiento preventivo proximo ({equipo.proximo_mantenimiento.isoformat()})",
                     self._maintenance_priority(equipo),
                     maintenance_date=equipo.proximo_mantenimiento,
+                    existentes=existentes,
                 )
             else:
-                self._resolve_maintenance_alerts(equipo)
+                self._resolve_maintenance_alerts(equipo, existentes)
 
     def sync_all(self):
+        # Precarga equipos y alertas en 2 consultas en lugar de varias por equipo.
         equipos = self.db.scalars(select(Equipo)).all()
+        alertas_por_equipo: dict[str, list[Alerta]] = defaultdict(list)
+        for alerta in self.db.scalars(select(Alerta)).all():
+            alertas_por_equipo[alerta.equipo_id].append(alerta)
+        self._usuarios_activos = None
         for equipo in equipos:
-            self.sync_equipo_alertas(equipo)
+            self.sync_equipo_alertas(equipo, alertas_por_equipo[equipo.id])
 
     def _create_if_missing(
         self,
@@ -96,15 +113,26 @@ class AlertaService:
         mensaje: str,
         prioridad: PrioridadAlerta,
         maintenance_date: date | None = None,
+        existentes: list[Alerta] | None = None,
     ):
-        exists_query = select(Alerta).where(
-            Alerta.equipo_id == equipo.id,
-            Alerta.tipo == tipo,
-        )
-        if maintenance_date is not None:
-            exists_query = exists_query.where(Alerta.mensaje.contains(maintenance_date.isoformat()))
-
-        exists = self.db.scalar(exists_query)
+        if existentes is not None:
+            exists = next(
+                (
+                    a
+                    for a in existentes
+                    if a.tipo == tipo
+                    and (maintenance_date is None or maintenance_date.isoformat() in a.mensaje)
+                ),
+                None,
+            )
+        else:
+            exists_query = select(Alerta).where(
+                Alerta.equipo_id == equipo.id,
+                Alerta.tipo == tipo,
+            )
+            if maintenance_date is not None:
+                exists_query = exists_query.where(Alerta.mensaje.contains(maintenance_date.isoformat()))
+            exists = self.db.scalar(exists_query)
         if exists:
             self._refresh_existing_alert(exists, mensaje, prioridad)
             return
@@ -116,6 +144,8 @@ class AlertaService:
             fecha=datetime.utcnow(),
         )
         self.db.add(alerta)
+        if existentes is not None:
+            existentes.append(alerta)
         self._notify_if_maintenance_alert(equipo, tipo, prioridad)
 
     def _refresh_existing_alert(self, alerta: Alerta, mensaje: str, prioridad: PrioridadAlerta):
@@ -129,7 +159,13 @@ class AlertaService:
         if changed:
             alerta.fecha = datetime.utcnow()
 
-    def _resolve_maintenance_alerts(self, equipo: Equipo):
+    def _resolve_maintenance_alerts(self, equipo: Equipo, existentes: list[Alerta] | None = None):
+        tipos = {TipoAlerta.mantenimiento_proximo, TipoAlerta.mantenimiento_vencido}
+        if existentes is not None:
+            for alerta in existentes:
+                if alerta.tipo in tipos and not alerta.leida:
+                    alerta.leida = True
+            return
         self.db.query(Alerta).filter(
             Alerta.equipo_id == equipo.id,
             Alerta.tipo.in_(
@@ -154,9 +190,12 @@ class AlertaService:
         if tipo not in {TipoAlerta.mantenimiento_proximo, TipoAlerta.mantenimiento_vencido}:
             return
 
-        usuarios = self.db.scalars(
-            select(Usuario).where(Usuario.is_active.is_(True))
-        ).all()
+        usuarios = getattr(self, "_usuarios_activos", None)
+        if usuarios is None:
+            usuarios = self.db.scalars(
+                select(Usuario).where(Usuario.is_active.is_(True))
+            ).all()
+            self._usuarios_activos = usuarios
         recipients = [usuario.email for usuario in usuarios if usuario.email]
         if not recipients:
             return
