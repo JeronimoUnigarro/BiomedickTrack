@@ -39,14 +39,10 @@ class AlertaService:
         return {"updated": True}
 
     def sync_equipo_alertas(self, equipo: Equipo):
-        # Si el equipo aun no tiene mantenimientos registrados y ya tiene una fecha
-        # programada (p. ej. carga inicial con fechas repartidas), se respeta esa fecha.
-        # Con el primer mantenimiento real el ciclo se calcula desde esa fecha.
-        if equipo.ultimo_mantenimiento or not equipo.proximo_mantenimiento:
-            base_date = equipo.ultimo_mantenimiento or equipo.fecha_adquisicion
-            expected_next = next_maintenance_date(base_date, equipo.criticidad)
-            if equipo.proximo_mantenimiento != expected_next:
-                equipo.proximo_mantenimiento = expected_next
+        base_date = equipo.ultimo_mantenimiento or equipo.fecha_adquisicion
+        expected_next = next_maintenance_date(base_date, equipo.criticidad)
+        if equipo.proximo_mantenimiento != expected_next:
+            equipo.proximo_mantenimiento = expected_next
 
         if equipo.estado == EstadoEquipo.inactivo:
             self._create_if_missing(

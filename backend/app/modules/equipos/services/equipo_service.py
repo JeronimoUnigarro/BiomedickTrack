@@ -1,5 +1,3 @@
-from datetime import date
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -93,8 +91,7 @@ class EquipoService:
                 setattr(equipo, mapping.get(key, key), value)
 
         if "criticidad" in data and "proximoMantenimiento" not in data:
-            # Sin mantenimientos registrados, el nuevo intervalo corre desde hoy.
-            base_date = equipo.ultimo_mantenimiento or date.today()
+            base_date = equipo.ultimo_mantenimiento or equipo.fecha_adquisicion
             equipo.proximo_mantenimiento = next_maintenance_date(base_date, equipo.criticidad)
 
         self.db.flush()
