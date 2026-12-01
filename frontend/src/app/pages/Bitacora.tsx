@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { History, Lock } from 'lucide-react';
 import { Bitacora as BitacoraType, Equipo } from '../types';
 import { api } from '../services/api';
+import { VerMasButton, useVerMas } from '../components/bt/VerMas';
 import { Avatar, Card, EmptyState, PageHeader, SearchInput, StatTile, Th, initialsOf } from '../components/bt/ui';
 
 export default function Bitacora() {
@@ -19,6 +20,8 @@ export default function Bitacora() {
         setEquipos([]);
       });
   }, []);
+
+  const verMasBitacora = useVerMas(bitacoras);
 
   const getEquipoNombre = (equipoId: string) => {
     return equipos.find(e => e.id === equipoId)?.nombre || 'Equipo no encontrado';
@@ -54,7 +57,7 @@ export default function Bitacora() {
       <Card padded={false} className="overflow-hidden">
         {/* Celular: tarjetas */}
         <div className="divide-y divide-bt-line md:hidden">
-          {bitacoras.map((bit) => (
+          {verMasBitacora.visibles.map((bit) => (
             <div key={bit.id} className="flex gap-3 p-4">
               <Avatar text={initialsOf(bit.usuario)} size={36} />
               <div className="min-w-0 flex-1">
@@ -92,7 +95,7 @@ export default function Bitacora() {
               </tr>
             </thead>
             <tbody>
-              {bitacoras.map((bit) => (
+              {verMasBitacora.visibles.map((bit) => (
                 <tr key={bit.id} className="border-b border-bt-line align-top last:border-0">
                   <td className="py-3.5 pl-5 pr-4 whitespace-nowrap">
                     <p className="font-semibold text-bt-ink tabular">
@@ -129,6 +132,7 @@ export default function Bitacora() {
             </tbody>
           </table>
         </div>
+        <VerMasButton mostrados={verMasBitacora.mostrados} total={verMasBitacora.total} onClick={verMasBitacora.verMas} />
         {bitacoras.length === 0 && (
           <EmptyState icon={<History className="h-7 w-7" />} title="No hay registros en la bitácora" />
         )}

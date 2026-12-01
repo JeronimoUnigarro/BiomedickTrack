@@ -3,6 +3,7 @@ import { AlertTriangle, TrendingUp, Shield } from 'lucide-react';
 import { Equipo } from '../types';
 import { api } from '../services/api';
 import { Link } from 'react-router';
+import { VerMasButton, useVerMas } from '../components/bt/VerMas';
 import { Card, EquipoArt, EstadoPill, PageHeader, ProximoMantenimiento, Th, criticidadStyles } from '../components/bt/ui';
 
 export default function Criticidad() {
@@ -15,6 +16,9 @@ export default function Criticidad() {
   const equiposCriticidadAlta = equipos.filter(e => e.criticidad === 'alta');
   const equiposCriticidadMedia = equipos.filter(e => e.criticidad === 'media');
   const equiposCriticidadBaja = equipos.filter(e => e.criticidad === 'baja');
+  const verMasAlta = useVerMas(equiposCriticidadAlta);
+  const verMasMedia = useVerMas(equiposCriticidadMedia);
+  const verMasBaja = useVerMas(equiposCriticidadBaja);
 
   const criticidadData = [
     { name: 'Alta', value: equiposCriticidadAlta.length, color: '#ef4444' },
@@ -106,7 +110,7 @@ export default function Criticidad() {
                 </tr>
               </thead>
               <tbody>
-                {equiposCriticidadAlta.map((equipo) => (
+                {verMasAlta.visibles.map((equipo) => (
                   <tr key={equipo.id} className="border-b border-bt-line last:border-0">
                     <td className="py-3 pl-5 pr-4">
                       <Link to={`/equipos/${equipo.id}`} className="flex items-center gap-3">
@@ -131,6 +135,7 @@ export default function Criticidad() {
                 ))}
               </tbody>
             </table>
+            <VerMasButton mostrados={verMasAlta.mostrados} total={verMasAlta.total} onClick={verMasAlta.verMas} />
             {equiposCriticidadAlta.length === 0 && (
               <p className="px-5 py-8 text-center text-sm text-bt-text2">Sin equipos de criticidad alta</p>
             )}
@@ -141,6 +146,7 @@ export default function Criticidad() {
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
         {otras.map((g) => {
           const Icon = g.icon;
+          const vm = g.key === 'media' ? verMasMedia : verMasBaja;
           return (
             <Card key={g.key}>
               <h3 className="flex items-center gap-2 text-[17px] font-bold text-bt-ink">
@@ -149,7 +155,7 @@ export default function Criticidad() {
               </h3>
               <p className="mb-4 text-sm text-bt-text2">{g.desc}</p>
               <div className="divide-y divide-bt-line">
-                {g.list.map((equipo) => (
+                {vm.visibles.map((equipo) => (
                   <Link key={equipo.id} to={`/equipos/${equipo.id}`} className="flex items-center gap-3 py-2.5 hover:text-bt-tint-text">
                     <EquipoArt nombre={equipo.nombre} size={36} />
                     <div className="min-w-0">
@@ -160,6 +166,7 @@ export default function Criticidad() {
                 ))}
                 {g.list.length === 0 && <p className="py-4 text-sm text-bt-text2">Sin equipos en este nivel</p>}
               </div>
+              <VerMasButton mostrados={vm.mostrados} total={vm.total} onClick={vm.verMas} className="flex justify-center pt-3" />
             </Card>
           );
         })}

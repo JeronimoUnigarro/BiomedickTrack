@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Alerta } from '../types';
 import { api } from '../services/api';
 import { Link } from 'react-router';
+import { ConVerMas } from '../components/bt/VerMas';
 import { Card, EmptyState, EquipoArt, PageHeader, SecondaryButton, Segmented, StatTile, cx, criticidadStyles } from '../components/bt/ui';
 
 export default function Alertas() {
@@ -104,7 +105,7 @@ export default function Alertas() {
                 <span className={cx('h-2 w-2 rounded-full', g.dot)} />
                 {g.label} · {items.length}
               </p>
-              {items.map((alerta) => (
+              <ConVerMas items={items} resetKey={filter}>{(visibles) => visibles.map((alerta) => (
                 <div
                   key={alerta.id}
                   className={cx(
@@ -141,7 +142,7 @@ export default function Alertas() {
                     </button>
                   )}
                 </div>
-              ))}
+              ))}</ConVerMas>
             </section>
           );
         })}

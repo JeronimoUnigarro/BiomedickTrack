@@ -5,6 +5,7 @@ import { Equipo, EstadoEquipo } from '../types';
 import { toast } from 'sonner';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { VerMasButton, useVerMas } from '../components/bt/VerMas';
 import {
   Card,
   ConfirmDialog,
@@ -62,6 +63,8 @@ export default function Equipos() {
     
     return matchesSearch && matchesEstado;
   });
+
+  const verMasEquipos = useVerMas(filteredEquipos, `${searchTerm}|${filterEstado}`);
 
   const handleDelete = (id: string) => {
     setEquipoToDelete(id);
@@ -201,7 +204,7 @@ export default function Equipos() {
       <Card padded={false} className="overflow-hidden">
         {/* Celular: tarjetas */}
         <div className="divide-y divide-bt-line md:hidden">
-          {filteredEquipos.map((equipo) => (
+          {verMasEquipos.visibles.map((equipo) => (
             <div key={equipo.id} className="flex gap-3 p-4">
               <Link to={`/equipos/${equipo.id}`} className="shrink-0">
                 <EquipoArt nombre={equipo.nombre} size={48} />
@@ -258,7 +261,7 @@ export default function Equipos() {
               </tr>
             </thead>
             <tbody>
-              {filteredEquipos.map((equipo) => (
+              {verMasEquipos.visibles.map((equipo) => (
                 <tr key={equipo.id} className="border-b border-bt-line last:border-0 hover:bg-bt-bg/60">
                   <td className="py-3 pl-5 pr-4">
                     <Link to={`/equipos/${equipo.id}`} className="flex items-center gap-3">
@@ -316,6 +319,8 @@ export default function Equipos() {
             </tbody>
           </table>
         </div>
+
+        <VerMasButton mostrados={verMasEquipos.mostrados} total={verMasEquipos.total} onClick={verMasEquipos.verMas} />
 
         {loading && <p className="py-12 text-center text-sm text-bt-text2">Cargando equipos...</p>}
 

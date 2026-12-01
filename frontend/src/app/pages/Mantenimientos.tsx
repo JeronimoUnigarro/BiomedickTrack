@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import { toInputDate } from '../services/api-client';
 import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
+import { VerMasButton, useVerMas } from '../components/bt/VerMas';
 import {
   Card,
   ConfirmDialog,
@@ -59,6 +60,8 @@ export default function Mantenimientos() {
   const filteredMantenimientos = mantenimientos.filter(m =>
     filter === 'todos' || m.tipo === filter
   );
+
+  const verMasMantenimientos = useVerMas(filteredMantenimientos, `${filter}|${vista}`);
 
   const getEquipoNombre = (equipoId: string) => {
     return equipos.find(e => e.id === equipoId)?.nombre || 'Equipo no encontrado';
@@ -205,7 +208,7 @@ export default function Mantenimientos() {
       {vista === 'lista' && (
       <Card padded={false} className="overflow-hidden">
         <div className="divide-y divide-bt-line">
-          {filteredMantenimientos.map((mant) => (
+          {verMasMantenimientos.visibles.map((mant) => (
             <div key={mant.id} className="flex flex-wrap items-start gap-4 px-5 py-4 hover:bg-bt-bg/60">
               <EquipoArt nombre={getEquipoNombre(mant.equipoId)} size={48} />
               <div className="min-w-[220px] flex-1">
@@ -260,6 +263,11 @@ export default function Mantenimientos() {
             </div>
           ))}
         </div>
+        <VerMasButton
+          mostrados={verMasMantenimientos.mostrados}
+          total={verMasMantenimientos.total}
+          onClick={verMasMantenimientos.verMas}
+        />
         {filteredMantenimientos.length === 0 && (
           <EmptyState icon={<Wrench className="h-7 w-7" />} title="No hay mantenimientos registrados" />
         )}
